@@ -39,6 +39,7 @@ namespace AdvancedInventory.UI
         public string StatusMessage { get; private set; }
         public Func<InventoryTransferEventArgs, bool> TransferCommitted { get; set; }
         public Func<ItemStack, bool> ItemUseRequested { get; set; }
+        public Func<InventorySide, ItemStack, bool> EvidenceRequested { get; set; }
         public Func<ItemStack, string, bool> SearchMatcher { get; set; }
 
         public InventoryUiController(int visibleSlots = 20, int columns = 5)
@@ -60,6 +61,18 @@ namespace AdvancedInventory.UI
             if (input.TogglePressed) { Toggle(); return; }
             if (!IsOpen) return;
             if (input.ClosePressed) { Close(); return; }
+
+            if (input.BagEvidencePressed && _selectedInstanceId != null && EvidenceRequested != null)
+            {
+                var evidenceContainer = _selectedSide == InventorySide.Player ? player : context;
+                var evidenceItem = evidenceContainer.Items.FirstOrDefault(x => x.InstanceId == _selectedInstanceId);
+                if (evidenceItem != null && EvidenceRequested(_selectedSide, evidenceItem.Clone()))
+                {
+                    StatusMessage = "Evidence bagged.";
+                    return;
+                }
+                StatusMessage = "Evidence bagging failed. Select a searchable item and carry an evidence bag.";
+            }
 
             if (input.UsePressed && _selectedInstanceId != null && _selectedSide == InventorySide.Player)
             {
