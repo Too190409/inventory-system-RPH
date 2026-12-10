@@ -1,0 +1,25 @@
+{
+  "SchemaVersion": 1,
+  "Armories": [
+    {
+      "Id": "mrpd-example",
+      "Name": "Mission Row PD Armory (example)",
+      "Department": "LSPD",
+      "Position": { "X": 452.6, "Y": -980.0, "Z": 30.6 },
+      "Heading": 90.0,
+      "Radius": 2.0,
+      "Enabled": false,
+      "Access": {
+        "RequiredDepartment": "LSPD",
+        "AllowedRanks": []
+      },
+      "Capacity": 120.0,
+      "StockItemIds": [
+        "weapon_pistol",
+        "ammo_pistol",
+        "police_radio",
+        "body_armor"
+      ]
+    }
+  ]
+}
