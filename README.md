@@ -9,7 +9,7 @@ This is **not** a FiveM resource. It does not use FiveM Lua, ox_lib, ox_target, 
 
 ## Current status
 
-**Milestone 1 — API research and architecture foundation committed.** This is not yet a playable plugin and no DLL is claimed. The repository currently contains the feasibility report, architecture decisions, and starter configuration/data schemas. Implementation proceeds in small, buildable milestones.
+**Milestone 2 — inventory core source and persistence committed; compile/test verification pending.** The repository now includes item catalog validation, inventory containers and stack operations, transactional add/transfer logic, JSON save/load with backup recovery, and a test project. This is not yet a playable plugin and no DLL is claimed.
 
 ## Read first
 
@@ -17,7 +17,7 @@ This is **not** a FiveM resource. It does not use FiveM Lua, ox_lib, ox_target, 
 - [Architecture and milestone plan](docs/ARCHITECTURE.md)
 - [Configuration example](Configuration/config.json)
 - [Item catalog example](Data/items.json)
-- [Armory locations example](Data/armories.json)
+- [Armory locations example](Data/armories.json)\n- [Milestone 2 implementation notes](docs/MILESTONE-2.md)\n- [Core project](src/AdvancedInventory.Core/AdvancedInventory.Core.csproj)\n- [Test project](tests/AdvancedInventory.Core.Tests/AdvancedInventory.Core.Tests.csproj)
 
 ## Core design
 
