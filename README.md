@@ -20,6 +20,10 @@ mode=Standalone
 
 The `[PolicingRedefined]` section is below the `PR MODE ONLY` divider. Do not select PR mode until the adapter is implemented.
 
+## Item catalog
+
+The editable catalog in `Data/items.ini` contains **417 unique item definitions**, synchronized one-to-one with `Data/items.json`. It covers police equipment, medical supplies, evidence/forensics, tools, personal items, food and drinks, magazines, ammunition, weapon attachments, melee weapons, and GTA weapon classes. Icons are referenced by generated filenames under `images/`; the icon artwork itself is a separate asset task. A catalog entry being present does not mean its gameplay action is implemented.
+
 ## Standalone features currently implemented
 
 - Persistent player inventory at `Saves/player.json`, periodic autosave, and backup recovery.
