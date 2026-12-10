@@ -55,7 +55,26 @@ namespace AdvancedInventory.Core.Tests
         {
             var catalog = ItemCatalog.FromIni("[Equipment]\nitem:radio = Radio");
             Assert.True(catalog.TryGet("item:radio", out var radio));
-            Assert.Equal("images/item_radio.png", radio.Icon);
+            Assert.Equal("images/radio.png", radio.Icon);
+        }
+
+        [Fact]
+        public void IniCatalogUsesRealWeaponAssetFilename()
+        {
+            var catalog = ItemCatalog.FromIni("[Weapons]\\nweapon:WEAPON_PISTOL_MK2 = Pistol Mk II");
+            Assert.True(catalog.TryGet("weapon:WEAPON_PISTOL_MK2", out var weapon));
+            Assert.Equal("images/WEAPON_PISTOL_MK2.png", weapon.Icon);
+            Assert.Equal("WEAPON_PISTOL_MK2", weapon.WeaponModel);
+        }
+
+        [Fact]
+        public void IniCatalogMapsAttachmentsToExistingGenericAssets()
+        {
+            var catalog = ItemCatalog.FromIni("[Attachments]\\nattachment:rifle_grip = Rifle Grip\\nattachment:scope_small = Small Scope");
+            Assert.True(catalog.TryGet("attachment:rifle_grip", out var grip));
+            Assert.True(catalog.TryGet("attachment:scope_small", out var scope));
+            Assert.Equal("images/at_grip.png", grip.Icon);
+            Assert.Equal("images/at_scope_small.png", scope.Icon);
         }
 
         [Fact]
