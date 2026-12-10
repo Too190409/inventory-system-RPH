@@ -55,7 +55,7 @@ namespace AdvancedInventory.RphHost
             StandaloneVehicleStorage = true;
             StandaloneGroundItems = true;
             StandaloneArmory = true;
-            VehicleStorageKey = Keys.H;
+            VehicleStorageKey = Keys.F7;
             PrEnabled = true;
             PrAutoOpenPedSearch = true;
             PrAutoOpenVehicleSearch = true;
@@ -94,7 +94,7 @@ namespace AdvancedInventory.RphHost
             result.StandaloneVehicleStorage = GetBool(values, "Standalone", "enableVehicleStorage", true);
             result.StandaloneGroundItems = GetBool(values, "Standalone", "enableGroundItems", true);
             result.StandaloneArmory = GetBool(values, "Standalone", "enableArmory", true);
-            result.VehicleStorageKey = GetKey(values, "Standalone", "vehicleStorageKey", Keys.H);
+            result.VehicleStorageKey = GetKey(values, "Standalone", "vehicleStorageKey", Keys.F7);
 
             result.PrEnabled = GetBool(values, "PolicingRedefined", "enabled", true);
             result.PrAutoOpenPedSearch = GetBool(values, "PolicingRedefined", "autoOpenPedSearch", true);
