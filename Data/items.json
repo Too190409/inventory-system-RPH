@@ -1,0 +1,70 @@
+{
+  "SchemaVersion": 1,
+  "Items": [
+    {
+      "Id": "weapon_pistol",
+      "Label": "Service Pistol",
+      "Description": "Configured sidearm item. Runtime weapon synchronization is implemented in a later milestone.",
+      "Icon": "icons/weapon_pistol.png",
+      "Weight": 1.25,
+      "StackLimit": 1,
+      "Category": "Weapons",
+      "Usable": true,
+      "Equippable": true,
+      "WeaponModel": "WEAPON_PISTOL",
+      "Metadata": {}
+    },
+    {
+      "Id": "ammo_pistol",
+      "Label": "Pistol Ammunition",
+      "Description": "Pistol ammunition.",
+      "Icon": "icons/ammo_pistol.png",
+      "Weight": 0.02,
+      "StackLimit": 200,
+      "Category": "Ammunition",
+      "Usable": true,
+      "Equippable": false,
+      "WeaponModel": null,
+      "Metadata": {}
+    },
+    {
+      "Id": "police_radio",
+      "Label": "Police Radio",
+      "Description": "Police roleplay equipment.",
+      "Icon": "icons/police_radio.png",
+      "Weight": 0.35,
+      "StackLimit": 1,
+      "Category": "PoliceEquipment",
+      "Usable": true,
+      "Equippable": true,
+      "WeaponModel": null,
+      "Metadata": {}
+    },
+    {
+      "Id": "medkit",
+      "Label": "First Aid Kit",
+      "Description": "Medical supply.",
+      "Icon": "icons/medkit.png",
+      "Weight": 0.75,
+      "StackLimit": 5,
+      "Category": "Medical",
+      "Usable": true,
+      "Equippable": false,
+      "WeaponModel": null,
+      "Metadata": {}
+    },
+    {
+      "Id": "body_armor",
+      "Label": "Body Armor",
+      "Description": "Protective vest.",
+      "Icon": "icons/body_armor.png",
+      "Weight": 2.5,
+      "StackLimit": 1,
+      "Category": "Armor",
+      "Usable": true,
+      "Equippable": true,
+      "WeaponModel": null,
+      "Metadata": {}
+    }
+  ]
+}
