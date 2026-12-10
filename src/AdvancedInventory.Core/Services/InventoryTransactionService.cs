@@ -51,6 +51,8 @@ namespace AdvancedInventory.Core.Services
                     var moving = sourceStack.Clone();
                     moving.Quantity = quantity;
                     var destinationAfter = destination.Clone();
+                    if (destinationAfter.GetCurrentWeight(_catalog.Items) + definition.Weight * quantity > destinationAfter.MaxWeight + 0.000001)
+                        return InventoryOperationResult.Fail(InventoryOperationStatus.DestinationOverweight, "Destination weight limit would be exceeded.");
                     var remaining = quantity;
 
                     // Fill every compatible stack before allocating new slots.
@@ -66,8 +68,6 @@ namespace AdvancedInventory.Core.Services
                     var newStacks = remaining == 0 ? 0 : (int)Math.Ceiling((double)remaining / definition.StackLimit);
                     if (destinationAfter.Items.Count + newStacks > destinationAfter.MaxSlots)
                         return InventoryOperationResult.Fail(InventoryOperationStatus.DestinationFull, "Destination has no free slot.");
-                    if (destinationAfter.GetCurrentWeight(_catalog.Items) + definition.Weight * quantity > destinationAfter.MaxWeight + 0.000001)
-                        return InventoryOperationResult.Fail(InventoryOperationStatus.DestinationOverweight, "Destination weight limit would be exceeded.");
 
                     while (remaining > 0)
                     {
