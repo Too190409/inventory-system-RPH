@@ -1,60 +1,48 @@
-# Advanced Inventory for GTA V / RAGE Plugin Hook
+# GTA V RPH Inventory System
 
-Standalone C# inventory plugin for GTA V Legacy and LSPDFR, inspired by ox_inventory's interaction patterns and the LCPDFR Expanded Inventory feature set. This is an original implementation; it does not use FiveM APIs or source code from the reference mod.
+An original ox_inventory-inspired single-player inventory plugin for **GTA V Legacy + RAGE Plugin Hook**, with two mutually exclusive modes:
 
-> **Development status: Stage 1 — architecture and SDK boundary.** This repository is being built incrementally. A feature is not considered implemented until its runtime behavior is coded and tested in GTA V/RPH. This initial commit is design/configuration foundation, not a finished DLL.
+- `Standalone` — must operate without LSPDFR or Policing Redefined assemblies/APIs.
+- `PolicingRedefined` — requires LSPDFR and Policing Redefined, and uses only documented PR APIs where available.
 
-## Target environment
+This is **not** a FiveM resource. It does not use FiveM Lua, ox_lib, ox_target, or assume FiveM NUI exists. Reference mods are feature inspiration only; no proprietary source is copied.
 
-- GTA V Legacy (not Enhanced), RAGE Plugin Hook, LSPDFR.
-- Build-specific RPH SDK references supplied by the user's local installation. Do not redistribute proprietary game/RPH binaries.
-- C# plugin loaded by RPH; runtime rendering/input use RPH facilities. A browser-style NUI is not assumed to exist in single-player RPH.
-- Optional RAGENativeUI integration may be added for menu affordances; core logic should not require it.
-- JSON configuration and persistence; no network service and no FiveM dependency.
+## Current status
 
-## Architecture plan
+**Milestone 1 — API research and architecture foundation committed.** This is not yet a playable plugin and no DLL is claimed. The repository currently contains the feasibility report, architecture decisions, and starter configuration/data schemas. Implementation proceeds in small, buildable milestones.
 
-- **Plugin host**: lifecycle, RPH game-thread scheduling, logging, safe shutdown.
-- **Inventory domain**: immutable item definitions, stack instances/metadata, capacity checks, transactional operations.
-- **Persistence**: validated JSON snapshots, atomic temp-file replace, rotating backup, recovery on malformed save.
-- **Input**: INI configurable controls, conflict checks, text-input/menu gating.
-- **UI**: RPH native rendering and mouse/input routing (custom overlay); separate UI state from inventory operations.
-- **Targeting**: hold-to-target raycast and distance-gated option providers; options must avoid hijacking LSPDFR controls.
-- **Armories**: JSON coordinate locations plus in-game editor commands; department/rank access is capability-gated and configurable.
-- **Weapons/ammo**: adapter around GTA weapon natives, reconcile player weapon state before committing inventory mutations; avoid granting weapon/ammo twice.
-- **Vehicle storage**: vehicle identity/model-based storage, distance validation, persistence where stable identity can be obtained.
+## Read first
 
-## API boundary / limitations to validate
+- [API feasibility and research](docs/API-RESEARCH.md)
+- [Architecture and milestone plan](docs/ARCHITECTURE.md)
+- [Configuration example](Configuration/config.json)
+- [Item catalog example](Data/items.json)
+- [Armory locations example](Data/armories.json)
 
-RPH exposes game-thread events, keyboard state, graphics draw calls, and native invocation (see [RPH Graphics](https://docs.ragepluginhook.net/html/T_Rage_Graphics.htm), [FrameRender](https://docs.ragepluginhook.net/html/E_Rage_Game_FrameRender.htm), [keyboard state](https://docs.ragepluginhook.net/html/M_Rage_Game_GetKeyboardState.htm), and [native invocation](https://docs.ragepluginhook.net/html/T_Rage_Native_NativeFunction.htm)). A full custom inventory grid with mouse drag/drop can be drawn and handled through these facilities, but there is no FiveM NUI runtime in RPH. The exact raycast, cursor, native hash, and LSPDFR compatibility behavior must be tested against the installed SDK/game build before claiming it works.
+## Core design
 
-RPH SDK and LSPDFR assemblies are not committed. Reference them from the local GTA V/RPH/LSPDFR installation in the project file. Build/compile verification requires those assemblies and the target game environment.
+The inventory domain and UI are independent of game integration. A mode-specific adapter provides capabilities:
 
-## Staged delivery
+- Standalone adapter: GTA/RPH-only operations.
+- Policing Redefined adapter: PR SearchItemsAPI and supported events; no fabricated PR inventory data.
+- Mode selection happens at startup. Only the selected adapter is initialized.
 
-1. Architecture, RPH references and constraints.
-2. Inventory core, operation safety, JSON persistence.
-3. UI overlay and keybind handling.
-4. Armory location manager/editor.
-5. Third Eye targeting.
-6. Weapon/ammunition and vehicle storage adapters.
-7. Compatibility/debugging.
-8. In-game testing and packaging.
+One consistent UI will show player inventory at left and the actual context inventory at right. Context may be armory, supported PR suspect/vehicle search, standalone storage, or vehicle trunk. If an integration cannot supply writable data, the UI must be read-only or expose only explicitly supported actions rather than pretending transfers succeeded.
 
-## Configuration
+## Build requirements
 
-- `Configuration/Config.ini`: user-facing controls and tuning.
-- `Data/Items.json`: item catalog (example starter definitions).
-- `Data/Armories.json`: armory coordinates (example location only; replace coordinates for your MLO).
-- Save data is intended to live in the plugin's user data directory, not alongside immutable item definitions.
+A build requires the user's local GTA V Legacy / RPH / LSPDFR / PR assemblies and the matching SDK versions. These proprietary runtime assemblies are not committed. Project files and compile verification will be added after the exact target SDK/runtime references are established.
 
-## Build / install (planned)
+## Milestones
 
-1. Install GTA V Legacy, RAGE Plugin Hook and LSPDFR.
-2. Install Visual Studio with .NET Framework desktop development.
-3. Set local assembly paths for RPH and LSPDFR references in the project file.
-4. Build the plugin against the SDK corresponding to your GTA build.
-5. Copy the output DLL and plugin data folder into the RPH plugins location.
-6. Verify startup log first, then enable inventory controls in-game.
+1. API research, feasibility and architecture.
+2. Inventory core, transactions and JSON persistence.
+3. Functional UI overlay and input/keybind system.
+4. Weapon-wheel suppression and quick slots.
+5. Custom armory manager and in-game editor.
+6. Third Eye targeting.
+7. Standalone integration.
+8. Policing Redefined integration for supported suspect/vehicle search workflows.
+9. Vehicle storage, compatibility, testing and packaging.
 
-No compiled DLL is included in this architecture-only commit.
+Every milestone must compile where local references permit. A feature is described as implemented only after code exists and runtime behavior is verified in-game.
