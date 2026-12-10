@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Reflection;
 using System.Linq;
+using System.Collections.Generic;
 using System.Windows.Forms;
 using Rage;
 using Rage.Attributes;
@@ -32,6 +33,8 @@ namespace AdvancedInventory.RphHost
         private static bool _previousClose;
         private static bool _previousClick;
         private static bool _previousVehicleStorage;
+        private static bool _previousArmoryKey;
+        private static List<ArmoryLocation> _armories = new List<ArmoryLocation>();
         private static string _dataDirectory;
         private static string _gameDirectory;
         private static PluginSettings _settings;
@@ -83,6 +86,8 @@ namespace AdvancedInventory.RphHost
                 }
 
                 _catalog = ItemCatalog.FromIni(File.ReadAllText(catalogPath));
+                _armories = LoadArmories(Path.Combine(_dataDirectory, "Armory.ini"));
+                Game.LogTrivial("[AdvancedInventory] Loaded " + _armories.Count + " configured armory location(s).");
                 _transactions = new InventoryTransactionService(_catalog);
                 _playerSavePath = Path.Combine(_dataDirectory, "Saves", "player.json");
                 _inventoryStore = new JsonInventoryStore();
@@ -190,6 +195,14 @@ namespace AdvancedInventory.RphHost
                     }
                     _previousVehicleStorage = vehicleStoragePressed;
 
+                    var armoryPressed = keyboard.IsDown(_settings.ArmoryInteractKey);
+                    if (_settings.Mode == InventoryMode.Standalone && _settings.StandaloneArmory &&
+                        armoryPressed && !_previousArmoryKey)
+                    {
+                        TryOpenNearbyArmory();
+                    }
+                    _previousArmoryKey = armoryPressed;
+
                     var toggle = keyboard.IsDown(_settings.InventoryKey);
                     var close = keyboard.IsDown(_settings.CancelKey);
                     var click = _settings.MouseInteraction && mouse.IsLeftButtonDown;
@@ -226,6 +239,132 @@ namespace AdvancedInventory.RphHost
                 _screen.Draw(_renderer, _controller, _player, _context, _catalog, _input);
             }
             catch (Exception ex) { Game.LogTrivial("[AdvancedInventory] Render error: " + ex.Message); }
+        }
+
+        private static List<ArmoryLocation> LoadArmories(string path)
+        {
+            var result = new List<ArmoryLocation>();
+            if (!File.Exists(path)) return result;
+
+            var sections = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
+            string currentId = null;
+            foreach (var raw in File.ReadAllLines(path))
+            {
+                var line = raw.Trim();
+                if (line.Length == 0 || line.StartsWith(";") || line.StartsWith("#")) continue;
+                if (line.StartsWith("[") && line.EndsWith("]"))
+                {
+                    var section = line.Substring(1, line.Length - 2).Trim();
+                    currentId = section.StartsWith("Armory:", StringComparison.OrdinalIgnoreCase)
+                        ? section.Substring("Armory:".Length).Trim() : null;
+                    if (currentId != null)
+                    {
+                        if (currentId.Length == 0) throw new FormatException("Armory section requires an ID.");
+                        if (sections.ContainsKey(currentId)) throw new FormatException("Duplicate armory ID: " + currentId);
+                        sections[currentId] = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    }
+                    continue;
+                }
+                if (currentId == null) continue;
+                var separator = line.IndexOf('=');
+                if (separator <= 0) throw new FormatException("Invalid Armory.ini entry: " + line);
+                sections[currentId][line.Substring(0, separator).Trim()] = line.Substring(separator + 1).Trim();
+            }
+
+            foreach (var section in sections)
+            {
+                var values = section.Value;
+                bool enabled;
+                if (!TryGetBool(values, "enabled", true, out enabled)) throw new FormatException("Invalid enabled value for armory " + section.Key);
+                if (!enabled) continue;
+
+                double x, y, z, heading, radius, maxWeight;
+                int maxSlots;
+                if (!TryGetDouble(values, "x", double.NaN, out x) ||
+                    !TryGetDouble(values, "y", double.NaN, out y) ||
+                    !TryGetDouble(values, "z", double.NaN, out z) ||
+                    double.IsNaN(x) || double.IsNaN(y) || double.IsNaN(z))
+                    throw new FormatException("Armory " + section.Key + " requires valid x, y and z coordinates.");
+                if (!TryGetDouble(values, "heading", 0, out heading) ||
+                    !TryGetDouble(values, "radius", 2.0, out radius) ||
+                    !TryGetDouble(values, "maxWeight", 300.0, out maxWeight) ||
+                    !TryGetInt(values, "maxSlots", 80, out maxSlots))
+                    throw new FormatException("Invalid numeric setting for armory " + section.Key);
+                if (radius <= 0 || maxWeight <= 0 || maxSlots < 1)
+                    throw new FormatException("Armory " + section.Key + " has invalid capacity or radius.");
+
+                string name;
+                values.TryGetValue("name", out name);
+                result.Add(new ArmoryLocation
+                {
+                    Id = section.Key, Name = string.IsNullOrWhiteSpace(name) ? section.Key : name,
+                    X = x, Y = y, Z = z, Heading = heading, Radius = radius,
+                    MaxWeight = maxWeight, MaxSlots = maxSlots
+                });
+            }
+            return result;
+        }
+
+        private static bool TryGetDouble(Dictionary<string, string> values, string key, double fallback, out double result)
+        {
+            string text;
+            if (!values.TryGetValue(key, out text)) { result = fallback; return true; }
+            return double.TryParse(text, System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out result);
+        }
+
+        private static bool TryGetInt(Dictionary<string, string> values, string key, int fallback, out int result)
+        {
+            string text;
+            if (!values.TryGetValue(key, out text)) { result = fallback; return true; }
+            return int.TryParse(text, System.Globalization.NumberStyles.Integer,
+                System.Globalization.CultureInfo.InvariantCulture, out result);
+        }
+
+        private static bool TryGetBool(Dictionary<string, string> values, string key, bool fallback, out bool result)
+        {
+            string text;
+            if (!values.TryGetValue(key, out text)) { result = fallback; return true; }
+            return bool.TryParse(text, out result);
+        }
+
+        private static void TryOpenNearbyArmory()
+        {
+            try
+            {
+                var position = Game.LocalPlayer.Character.Position;
+                ArmoryLocation nearest = null;
+                var nearestDistance = double.MaxValue;
+                foreach (var armory in _armories)
+                {
+                    var dx = position.X - armory.X;
+                    var dy = position.Y - armory.Y;
+                    var dz = position.Z - armory.Z;
+                    var distance = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+                    if (distance <= armory.Radius && distance < nearestDistance)
+                    {
+                        nearest = armory;
+                        nearestDistance = distance;
+                    }
+                }
+
+                if (nearest == null)
+                {
+                    Game.LogTrivial("[AdvancedInventory] No configured armory is within interaction range.");
+                    return;
+                }
+
+                var safeId = SanitizeFilePart(nearest.Id);
+                var savePath = Path.Combine(_dataDirectory, "Saves", "Armories", safeId + ".json");
+                SwitchContextStorage(savePath, "armory-" + safeId, "Armory", nearest.Id,
+                    nearest.Name.ToUpperInvariant(), nearest.MaxWeight, nearest.MaxSlots);
+                _controller.Open();
+                Game.LogTrivial("[AdvancedInventory] Opened armory " + nearest.Name + ".");
+            }
+            catch (Exception ex)
+            {
+                Game.LogTrivial("[AdvancedInventory] Armory interaction failed: " + ex);
+            }
         }
 
         private static void OpenVehicleOrLocalStorage()
@@ -464,5 +603,18 @@ namespace AdvancedInventory.RphHost
             try { Game.FrameRender -= OnFrameRender; } catch { }
             Game.LogTrivial("[AdvancedInventory] RPH host unloaded.");
         }
+    }
+
+    internal sealed class ArmoryLocation
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public double X { get; set; }
+        public double Y { get; set; }
+        public double Z { get; set; }
+        public double Heading { get; set; }
+        public double Radius { get; set; }
+        public double MaxWeight { get; set; }
+        public int MaxSlots { get; set; }
     }
 }
