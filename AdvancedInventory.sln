@@ -6,12 +6,18 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AdvancedInventory.Core", "s
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AdvancedInventory.Core.Tests", "tests\AdvancedInventory.Core.Tests\AdvancedInventory.Core.Tests.csproj", "{0A9BC8D0-A7B7-49E7-B4A7-26E3CF62A1B8}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AdvancedInventory.UI", "src\AdvancedInventory.UI\AdvancedInventory.UI.csproj", "{B8B0E6E8-8F52-48A8-8C18-5E8DA1B742D9}"
+EndProject
 Global
     GlobalSection(SolutionConfigurationPlatforms) = preSolution
         Debug|Any CPU = Debug|Any CPU
         Release|Any CPU = Release|Any CPU
     EndGlobalSection
     GlobalSection(ProjectConfigurationPlatforms) = postSolution
+        {B8B0E6E8-8F52-48A8-8C18-5E8DA1B742D9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {B8B0E6E8-8F52-48A8-8C18-5E8DA1B742D9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {B8B0E6E8-8F52-48A8-8C18-5E8DA1B742D9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {B8B0E6E8-8F52-48A8-8C18-5E8DA1B742D9}.Release|Any CPU.Build.0 = Release|Any CPU
         {A5A42F45-3159-4E84-91D4-8E9AB16A6101}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
         {A5A42F45-3159-4E84-91D4-8E9AB16A6101}.Debug|Any CPU.Build.0 = Debug|Any CPU
         {A5A42F45-3159-4E84-91D4-8E9AB16A6101}.Release|Any CPU.ActiveCfg = Release|Any CPU
