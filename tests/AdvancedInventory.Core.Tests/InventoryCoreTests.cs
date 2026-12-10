@@ -149,6 +149,30 @@ namespace AdvancedInventory.Core.Tests
         }
 
         [Fact]
+        public void UiConsumesOneItemOnlyAfterUseHandlerSucceeds()
+        {
+            var player = new InventoryContainer { MaxWeight = 20, MaxSlots = 20 };
+            var storage = new InventoryContainer { MaxWeight = 20, MaxSlots = 20 };
+            player.Items.Add(new ItemStack("water", 2));
+            var ui = new InventoryUiController();
+            ui.ItemUseRequested = item => item.DefinitionId == "water";
+            var layout = InventoryUiLayout.Create(16f / 9f, 20, 5);
+            var playerSlot = layout.Player.Slots[0].Bounds;
+
+            ui.Update(new InventoryUiInput { TogglePressed = true }, player, storage, null);
+            ui.Update(new InventoryUiInput {
+                LeftClickPressed = true,
+                MouseX = playerSlot.X + playerSlot.Width / 2,
+                MouseY = playerSlot.Y + playerSlot.Height / 2
+            }, player, storage, null);
+            ui.Update(new InventoryUiInput { UsePressed = true }, player, storage, null);
+
+            Assert.Single(player.Items);
+            Assert.Equal(1, player.Items[0].Quantity);
+            Assert.Equal(1, player.Revision);
+        }
+
+        [Fact]
         public void UiSupportsDragAndDropBetweenPanels()
         {
             var player = new InventoryContainer { MaxWeight = 20, MaxSlots = 20 };
