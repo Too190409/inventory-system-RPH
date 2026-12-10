@@ -218,7 +218,7 @@ namespace AdvancedInventory.RphHost
 
                     ProcessQuickSlots(keyboard);
                     var useItem = keyboard.IsDown(_settings.UseItemKey);
-                    _input.UsePressed = useItem && !_previousUseItem;
+                    _input.UsePressed = useItem && !_previousUseItem && !_controller.IsSearchFocused;
                     _previousUseItem = useItem;
 
                     var toggle = keyboard.IsDown(_settings.InventoryKey);
