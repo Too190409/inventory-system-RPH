@@ -34,6 +34,14 @@ namespace AdvancedInventory.Core.Tests
         }
 
         [Fact]
+        public void IniCatalogUsesPluralImagesDirectory()
+        {
+            var catalog = ItemCatalog.FromIni("[Equipment]\nitem:radio = Radio");
+            Assert.True(catalog.TryGet("item:radio", out var radio));
+            Assert.Equal("images/item_radio.png", radio.Icon);
+        }
+
+        [Fact]
         public void AddSplitsStacksAndEnforcesWeight()
         {
             var inventory = new InventoryContainer { MaxWeight = 8.0, MaxSlots = 3 };
