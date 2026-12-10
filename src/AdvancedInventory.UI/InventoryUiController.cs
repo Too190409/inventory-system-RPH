@@ -62,9 +62,25 @@ namespace AdvancedInventory.UI
             if (_searchFocused && !string.IsNullOrEmpty(input.TextInput))
                 _search += new string(input.TextInput.Where(c => !char.IsControl(c)).ToArray());
 
+            var layout = InventoryUiLayout.Create(16f / 9f, _visibleSlots, _columns);
+            if (input.LeftClickReleased && _selectedInstanceId != null)
+            {
+                var playerDropSlot = layout.Player.HitTest(input.MouseX, input.MouseY);
+                var contextDropSlot = layout.Context.HitTest(input.MouseX, input.MouseY);
+                if (_selectedSide == InventorySide.Player && contextDropSlot >= 0)
+                {
+                    HandleSlotClick(context, player, InventorySide.Context, contextDropSlot, transactions);
+                    return;
+                }
+                if (_selectedSide == InventorySide.Context && playerDropSlot >= 0)
+                {
+                    HandleSlotClick(player, context, InventorySide.Player, playerDropSlot, transactions);
+                    return;
+                }
+            }
+
             if (input.LeftClickPressed)
             {
-                var layout = InventoryUiLayout.Create(16f / 9f, _visibleSlots, _columns);
                 if (layout.Player.SearchBounds.Contains(input.MouseX, input.MouseY) ||
                     layout.Context.SearchBounds.Contains(input.MouseX, input.MouseY))
                 {
