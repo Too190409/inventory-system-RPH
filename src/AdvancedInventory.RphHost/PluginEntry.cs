@@ -808,6 +808,8 @@ namespace AdvancedInventory.RphHost
             _suspendedContextSavePath = null;
             _suspendedContextTitle = null;
             _targetPed = null;
+            _targetVehicle = null;
+            PrSearchItemsByInstanceId.Clear();
         }
 
         private static void OpenVehicleOrLocalStorage()
