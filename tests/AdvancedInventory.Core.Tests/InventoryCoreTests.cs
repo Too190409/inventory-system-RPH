@@ -3,6 +3,9 @@ using AdvancedInventory.Core.Catalog;
 using AdvancedInventory.Core.Domain;
 using AdvancedInventory.Core.Persistence;
 using AdvancedInventory.Core.Services;
+using AdvancedInventory.UI;
+using AdvancedInventory.UI.Input;
+using AdvancedInventory.UI.Layout;
 using Xunit;
 
 namespace AdvancedInventory.Core.Tests
@@ -92,6 +95,49 @@ namespace AdvancedInventory.Core.Tests
             Assert.Single(loaded.Items);
             Assert.Equal(4, loaded.Items[0].Quantity);
             Directory.Delete(Path.GetDirectoryName(path), true);
+        }
+
+        [Fact]
+        public void UiToggleAndEscapeControlVisibility()
+        {
+            var ui = new InventoryUiController();
+            ui.Update(new InventoryUiInput { TogglePressed = true }, new InventoryContainer(), new InventoryContainer(), null);
+            Assert.True(ui.IsOpen);
+            ui.Update(new InventoryUiInput { ClosePressed = true }, new InventoryContainer(), new InventoryContainer(), null);
+            Assert.False(ui.IsOpen);
+        }
+
+        [Fact]
+        public void UiSelectsAndTransfersItemBetweenPanels()
+        {
+            var catalog = Catalog();
+            var player = new InventoryContainer { MaxWeight = 20, MaxSlots = 20 };
+            var storage = new InventoryContainer { MaxWeight = 20, MaxSlots = 20 };
+            player.Items.Add(new ItemStack("water", 3));
+            var ui = new InventoryUiController();
+            var transactions = new InventoryTransactionService(catalog);
+            var layout = InventoryUiLayout.Create(16f / 9f, 20, 5);
+            var playerSlot = layout.Player.Slots[0].Bounds;
+            var contextSlot = layout.Context.Slots[0].Bounds;
+
+            ui.Update(new InventoryUiInput { TogglePressed = true }, player, storage, transactions);
+            ui.Update(new InventoryUiInput {
+                LeftClickPressed = true,
+                MouseX = playerSlot.X + playerSlot.Width / 2,
+                MouseY = playerSlot.Y + playerSlot.Height / 2
+            }, player, storage, transactions);
+            Assert.NotNull(ui.GetSelectedInstanceId());
+
+            ui.Update(new InventoryUiInput {
+                LeftClickPressed = true,
+                MouseX = contextSlot.X + contextSlot.Width / 2,
+                MouseY = contextSlot.Y + contextSlot.Height / 2
+            }, player, storage, transactions);
+
+            Assert.Empty(player.Items);
+            Assert.Single(storage.Items);
+            Assert.Equal(3, storage.Items[0].Quantity);
+            Assert.Null(ui.GetSelectedInstanceId());
         }
     }
 }
