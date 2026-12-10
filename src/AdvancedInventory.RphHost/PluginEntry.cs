@@ -37,6 +37,7 @@ namespace AdvancedInventory.RphHost
         private static bool _previousArmoryPrompt;
         private static ArmoryLocation _nearbyArmoryPrompt;
         private static bool _targetModeActive;
+        private static DateTime _nextTargetRefreshUtc;
         private static List<TargetOption> _targetOptions = new List<TargetOption>();
         private static readonly Dictionary<string, Ped> _armoryNpcs = new Dictionary<string, Ped>(StringComparer.OrdinalIgnoreCase);
         private static Ped _targetPed;
@@ -256,7 +257,11 @@ namespace AdvancedInventory.RphHost
                     var rightAlt = keyboard.IsDown(Keys.RMenu);
                     _targetModeActive = _settings.Mode == InventoryMode.Standalone &&
                         _settings.StandaloneThirdEye && rightAlt && !_controller.IsOpen;
-                    if (_targetModeActive) UpdateTargetOptions();
+                    if (_targetModeActive && DateTime.UtcNow >= _nextTargetRefreshUtc)
+                    {
+                        UpdateTargetOptions();
+                        _nextTargetRefreshUtc = DateTime.UtcNow.AddMilliseconds(150);
+                    }
 
                     ProcessPendingPrSearches();
                     ProcessArmoryPrompt(keyboard);
