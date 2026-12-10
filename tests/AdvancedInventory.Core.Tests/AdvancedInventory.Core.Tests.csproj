@@ -15,5 +15,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/AdvancedInventory.Core/AdvancedInventory.Core.csproj" />
+    <ProjectReference Include="../../src/AdvancedInventory.UI/AdvancedInventory.UI.csproj" />
   </ItemGroup>
 </Project>
