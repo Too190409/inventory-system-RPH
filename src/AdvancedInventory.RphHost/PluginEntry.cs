@@ -728,6 +728,10 @@ namespace AdvancedInventory.RphHost
                 new AdvancedInventory.UI.Rendering.UiColor(8, 14, 21, 235));
             _renderer.DrawText("TARGETING  |  RELEASE RIGHT ALT TO CLOSE", x + 0.015f, y - 0.044f, 0.012f,
                 new AdvancedInventory.UI.Rendering.UiColor(120, 220, 195, 255));
+            var mouse = Game.GetMouseState();
+            var resolution = Game.Resolution;
+            var mx = resolution.Width <= 0 ? 0 : (float)mouse.X / resolution.Width;
+            var my = resolution.Height <= 0 ? 0 : (float)mouse.Y / resolution.Height;
             if (_targetOptions.Count == 0)
             {
                 _renderer.FillRectangle(new AdvancedInventory.UI.Rendering.UiRect(x, y, width, height),
@@ -738,17 +742,16 @@ namespace AdvancedInventory.RphHost
             for (var i = 0; i < _targetOptions.Count; i++)
             {
                 var optionY = y + i * (height + 0.006f);
-                _renderer.FillRectangle(new AdvancedInventory.UI.Rendering.UiRect(x, optionY, width, height),
-                    new AdvancedInventory.UI.Rendering.UiColor(12, 18, 26, 230));
+                var hovered = mx >= x && mx <= x + width && my >= optionY && my <= optionY + height;
+                var fill = hovered
+                    ? new AdvancedInventory.UI.Rendering.UiColor(28, 91, 82, 245)
+                    : new AdvancedInventory.UI.Rendering.UiColor(12, 18, 26, 230);
+                _renderer.FillRectangle(new AdvancedInventory.UI.Rendering.UiRect(x, optionY, width, height), fill);
                 _renderer.DrawRectangle(new AdvancedInventory.UI.Rendering.UiRect(x, optionY, width, height),
                     new AdvancedInventory.UI.Rendering.UiColor(70, 95, 115, 255), 0.001f);
                 _renderer.DrawText(_targetOptions[i].Label, x + 0.015f, optionY + 0.016f, 0.012f,
                     new AdvancedInventory.UI.Rendering.UiColor(245, 248, 252, 255));
             }
-            var mouse = Game.GetMouseState();
-            var resolution = Game.Resolution;
-            var mx = resolution.Width <= 0 ? 0 : (float)mouse.X / resolution.Width;
-            var my = resolution.Height <= 0 ? 0 : (float)mouse.Y / resolution.Height;
             _renderer.FillRectangle(new AdvancedInventory.UI.Rendering.UiRect(mx, my, 0.004f, 0.018f),
                 new AdvancedInventory.UI.Rendering.UiColor(255, 255, 255, 255));
         }
