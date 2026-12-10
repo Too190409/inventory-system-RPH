@@ -537,6 +537,7 @@ namespace AdvancedInventory.RphHost
             try
             {
                 var ped = Game.LocalPlayer.Character;
+                if (!ped.IsAlive) return false;
                 var id = item.DefinitionId.ToLowerInvariant();
                 if (id == "item:bodyarmor")
                 {
