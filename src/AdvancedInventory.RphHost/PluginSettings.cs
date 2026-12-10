@@ -25,6 +25,9 @@ namespace AdvancedInventory.RphHost
         public float UiScale { get; private set; }
         public bool DarkTheme { get; private set; }
         public bool MouseInteraction { get; private set; }
+        public bool StandaloneVehicleStorage { get; private set; }
+        public bool StandaloneGroundItems { get; private set; }
+        public bool StandaloneArmory { get; private set; }
 
         // PR-only preferences. These do not load PR assemblies by themselves.
         public bool PrEnabled { get; private set; }
@@ -48,6 +51,9 @@ namespace AdvancedInventory.RphHost
             UiScale = 1.0f;
             DarkTheme = true;
             MouseInteraction = true;
+            StandaloneVehicleStorage = true;
+            StandaloneGroundItems = true;
+            StandaloneArmory = true;
             PrEnabled = true;
             PrAutoOpenPedSearch = true;
             PrAutoOpenVehicleSearch = true;
@@ -82,6 +88,10 @@ namespace AdvancedInventory.RphHost
             result.UiScale = (float)GetDouble(values, "UI", "scale", 1.0);
             result.DarkTheme = GetBool(values, "UI", "darkTheme", true);
             result.MouseInteraction = GetBool(values, "UI", "mouseInteraction", true);
+
+            result.StandaloneVehicleStorage = GetBool(values, "Standalone", "enableVehicleStorage", true);
+            result.StandaloneGroundItems = GetBool(values, "Standalone", "enableGroundItems", true);
+            result.StandaloneArmory = GetBool(values, "Standalone", "enableArmory", true);
 
             result.PrEnabled = GetBool(values, "PolicingRedefined", "enabled", true);
             result.PrAutoOpenPedSearch = GetBool(values, "PolicingRedefined", "autoOpenPedSearch", true);
