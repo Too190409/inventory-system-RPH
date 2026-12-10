@@ -256,6 +256,8 @@ namespace AdvancedInventory.RphHost
                     _input.LeftClickReleased = !click && _previousClick;
                     _input.LeftButtonDown = click;
                     _input.MouseInteractionEnabled = _settings.MouseInteraction;
+                    _input.DarkTheme = _settings.DarkTheme;
+                    _input.UiScale = (float)_settings.UiScale;
                     _input.MouseX = resolution.Width <= 0 ? 0 : (float)mouse.X / resolution.Width;
                     _input.MouseY = resolution.Height <= 0 ? 0 : (float)mouse.Y / resolution.Height;
                     _input.TextInput = BuildTextInput(keyboard);
