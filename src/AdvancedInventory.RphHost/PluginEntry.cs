@@ -35,6 +35,7 @@ namespace AdvancedInventory.RphHost
         private static bool _previousClick;
         private static bool _previousRightClick;
         private static bool _previousArmoryPrompt;
+        private static ArmoryLocation _nearbyArmoryPrompt;
         private static bool _targetModeActive;
         private static List<TargetOption> _targetOptions = new List<TargetOption>();
         private static readonly Dictionary<string, Ped> _armoryNpcs = new Dictionary<string, Ped>(StringComparer.OrdinalIgnoreCase);
@@ -110,6 +111,7 @@ namespace AdvancedInventory.RphHost
 
                 _catalog = ItemCatalog.FromIni(File.ReadAllText(catalogPath));
                 _armories = LoadArmories(Path.Combine(_dataDirectory, "Armory.ini"));
+                SpawnArmoryNpcs();
                 Game.LogTrivial("[AdvancedInventory] Loaded " + _armories.Count + " configured armory location(s).");
                 _transactions = new InventoryTransactionService(_catalog);
                 _playerSavePath = Path.Combine(_dataDirectory, "Saves", "player.json");
@@ -307,6 +309,7 @@ namespace AdvancedInventory.RphHost
                 _renderer.BeginFrame(e.Graphics);
                 _screen.Draw(_renderer, _controller, _player, _context, _catalog, _input);
             if (_targetModeActive) DrawTargetOptions();
+            DrawArmoryPrompt();
             }
             catch (Exception ex) { Game.LogTrivial("[AdvancedInventory] Render error: " + ex.Message); }
         }
@@ -425,11 +428,20 @@ namespace AdvancedInventory.RphHost
 
                 string name;
                 values.TryGetValue("name", out name);
+                string npcModel;
+                values.TryGetValue("npcModel", out npcModel);
+                string interaction;
+                values.TryGetValue("interaction", out interaction);
+                bool spawnNpc;
+                if (!TryGetBool(values, "spawnNpc", true, out spawnNpc)) spawnNpc = true;
                 result.Add(new ArmoryLocation
                 {
                     Id = section.Key, Name = string.IsNullOrWhiteSpace(name) ? section.Key : name,
                     X = x, Y = y, Z = z, Heading = heading, Radius = radius,
-                    MaxWeight = maxWeight, MaxSlots = maxSlots
+                    MaxWeight = maxWeight, MaxSlots = maxSlots,
+                    NpcModel = string.IsNullOrWhiteSpace(npcModel) ? "s_m_y_cop_01" : npcModel,
+                    Interaction = string.Equals(interaction, "ThirdEye", StringComparison.OrdinalIgnoreCase) ? "ThirdEye" : "PressE",
+                    SpawnNpc = spawnNpc
                 });
             }
             return result;
@@ -552,6 +564,230 @@ namespace AdvancedInventory.RphHost
             {
                 lock (PendingPrSearchGate) _pendingPrVehicle = null;
             }
+        }
+
+        private static void PrepareAutomaticInventoryContext()
+        {
+            if (!_settings.StandaloneVehicleStorage) return;
+            var player = Game.LocalPlayer.Character;
+            var occupiedVehicle = player.CurrentVehicle;
+            if (occupiedVehicle != null)
+            {
+                OpenVehicleStorage(occupiedVehicle, false);
+                return;
+            }
+
+            Vehicle nearest = null;
+            var nearestDistance = double.MaxValue;
+            foreach (var vehicle in player.GetNearbyVehicles(16))
+            {
+                if (vehicle == null || !vehicle.IsValid()) continue;
+                var distance = player.DistanceTo(vehicle.RearPosition);
+                if (distance <= 2.75 && distance < nearestDistance)
+                {
+                    nearest = vehicle;
+                    nearestDistance = distance;
+                }
+            }
+
+            if (nearest != null) OpenVehicleStorage(nearest, true);
+            else
+            {
+                SwitchContextStorage(Path.Combine(_dataDirectory, "Saves", "storage.json"),
+                    "context-local", "Storage", "local-storage", "LOCAL STORAGE", 100, 40);
+            }
+        }
+
+        private static void ProcessArmoryPrompt(KeyboardState keyboard)
+        {
+            if (_settings.Mode != InventoryMode.Standalone || !_settings.StandaloneArmory || _controller.IsOpen)
+            {
+                _nearbyArmoryPrompt = null;
+                _previousArmoryPrompt = false;
+                return;
+            }
+
+            var position = Game.LocalPlayer.Character.Position;
+            ArmoryLocation nearest = null;
+            var nearestDistance = double.MaxValue;
+            foreach (var armory in _armories)
+            {
+                if (!string.Equals(armory.Interaction, "PressE", StringComparison.OrdinalIgnoreCase)) continue;
+                var dx = position.X - armory.X;
+                var dy = position.Y - armory.Y;
+                var dz = position.Z - armory.Z;
+                var distance = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+                if (distance <= armory.Radius && distance < nearestDistance)
+                {
+                    nearest = armory;
+                    nearestDistance = distance;
+                }
+            }
+
+            _nearbyArmoryPrompt = nearest;
+            var pressed = keyboard.IsDown(Keys.E);
+            if (nearest != null && pressed && !_previousArmoryPrompt)
+                OpenArmoryStorage(nearest);
+            _previousArmoryPrompt = pressed;
+        }
+
+        private static void DrawArmoryPrompt()
+        {
+            if (_nearbyArmoryPrompt == null || _controller.IsOpen || _targetModeActive) return;
+            var resolution = Game.Resolution;
+            _renderer.FillRectangle(new AdvancedInventory.UI.Rendering.UiRect(0.32f, 0.84f, 0.36f, 0.055f),
+                new AdvancedInventory.UI.Rendering.UiColor(10, 15, 22, 220));
+            _renderer.DrawText("PRESS E TO OPEN " + _nearbyArmoryPrompt.Name.ToUpperInvariant() + " ARMORY",
+                0.34f, 0.858f, 0.015f, new AdvancedInventory.UI.Rendering.UiColor(245, 248, 252, 255));
+        }
+
+        private static void OpenArmoryStorage(ArmoryLocation armory)
+        {
+            if (armory == null) return;
+            var safeId = SanitizeFilePart(armory.Id);
+            var savePath = Path.Combine(_dataDirectory, "Saves", "Armories", safeId + ".json");
+            SwitchContextStorage(savePath, "armory-" + safeId, "Armory", armory.Id,
+                armory.Name.ToUpperInvariant(), armory.MaxWeight, armory.MaxSlots);
+            _controller.Open();
+            Game.LogTrivial("[AdvancedInventory] Opened armory " + armory.Name + ".");
+        }
+
+        private static void SpawnArmoryNpcs()
+        {
+            _armoryNpcs.Clear();
+            foreach (var armory in _armories)
+            {
+                if (!armory.SpawnNpc) continue;
+                try
+                {
+                    var assembly = typeof(Ped).Assembly;
+                    var modelType = assembly.GetType("Rage.Model");
+                    var worldType = assembly.GetType("Rage.World");
+                    var vectorType = assembly.GetType("Rage.Vector3");
+                    if (modelType == null || worldType == null || vectorType == null)
+                        throw new InvalidOperationException("RPH Model/World/Vector3 types were not found.");
+                    var model = Activator.CreateInstance(modelType, new object[] { armory.NpcModel });
+                    var load = modelType.GetMethod("LoadAndWait", Type.EmptyTypes);
+                    if (load != null) load.Invoke(model, null);
+                    var position = Activator.CreateInstance(vectorType,
+                        new object[] { (float)armory.X, (float)armory.Y, (float)armory.Z });
+                    var create = worldType.GetMethods(BindingFlags.Public | BindingFlags.Static)
+                        .FirstOrDefault(x => x.Name == "CreatePed" && x.GetParameters().Length == 3 &&
+                            x.GetParameters()[0].ParameterType.IsAssignableFrom(modelType) &&
+                            x.GetParameters()[1].ParameterType == vectorType);
+                    if (create == null) throw new MissingMethodException("Rage.World.CreatePed(Model, Vector3, float) was not found.");
+                    var npc = create.Invoke(null, new object[] { model, position, (float)armory.Heading }) as Ped;
+                    if (npc == null || !npc.IsValid()) throw new InvalidOperationException("RPH did not create the armory NPC.");
+                    SetBooleanProperty(npc, "IsPersistent", true);
+                    SetBooleanProperty(npc, "BlockPermanentEvents", true);
+                    _armoryNpcs[armory.Id] = npc;
+                    Game.LogTrivial("[AdvancedInventory] Spawned armory NPC '" + armory.NpcModel + "' for " + armory.Name + ".");
+                    var dispose = modelType.GetMethod("Dispose", Type.EmptyTypes);
+                    if (dispose != null) dispose.Invoke(model, null);
+                }
+                catch (Exception ex)
+                {
+                    Game.LogTrivial("[AdvancedInventory] Could not spawn NPC for armory " + armory.Name + ": " + ex.Message);
+                }
+            }
+        }
+
+        private static void SetBooleanProperty(object target, string name, bool value)
+        {
+            var property = target.GetType().GetProperty(name, BindingFlags.Public | BindingFlags.Instance);
+            if (property != null && property.CanWrite && property.PropertyType == typeof(bool))
+                property.SetValue(target, value, null);
+        }
+
+        private static void UpdateTargetOptions()
+        {
+            var options = new List<TargetOption>();
+            var player = Game.LocalPlayer.Character;
+            var pedCandidates = player.GetNearbyPeds(16)
+                .Where(x => x != null && x.IsValid() && x.Handle != player.Handle && x.CurrentVehicle == null)
+                .Select(x => new { Ped = x, Distance = player.DistanceTo(x) })
+                .Where(x => x.Distance <= _settings.ThirdEyeRange)
+                .OrderBy(x => x.Distance).Take(4);
+            foreach (var candidate in pedCandidates)
+            {
+                var target = candidate.Ped;
+                options.Add(new TargetOption("Search " + target.Model.Name + " (" + candidate.Distance.ToString("0.0") + "m)",
+                    () => { if (_settings.Mode == InventoryMode.PolicingRedefined) OpenPrPedSearch(target); else OpenPedSearch(target); }));
+            }
+
+            var vehicleCandidates = player.GetNearbyVehicles(16)
+                .Where(x => x != null && x.IsValid())
+                .Select(x => new { Vehicle = x, Distance = player.DistanceTo(x.RearPosition) })
+                .Where(x => x.Distance <= _settings.ThirdEyeRange)
+                .OrderBy(x => x.Distance).Take(3);
+            foreach (var candidate in vehicleCandidates)
+            {
+                var target = candidate.Vehicle;
+                options.Add(new TargetOption("Open " + (target.LicensePlate ?? "vehicle") + " trunk",
+                    () => { if (_settings.Mode == InventoryMode.PolicingRedefined) OpenPrVehicleSearch(target); else OpenVehicleStorage(target, true); }));
+            }
+
+            foreach (var armory in _armories.Where(x => string.Equals(x.Interaction, "ThirdEye", StringComparison.OrdinalIgnoreCase)))
+            {
+                Ped npc;
+                if (!_armoryNpcs.TryGetValue(armory.Id, out npc) || npc == null || !npc.IsValid()) continue;
+                if (player.DistanceTo(npc) > _settings.ThirdEyeRange) continue;
+                var selectedArmory = armory;
+                options.Add(new TargetOption("Open " + armory.Name + " armory", () => OpenArmoryStorage(selectedArmory)));
+            }
+
+            _targetOptions = options.Take(7).ToList();
+        }
+
+        private static void DrawTargetOptions()
+        {
+            var x = 0.32f;
+            var y = 0.31f;
+            var width = 0.36f;
+            var height = 0.052f;
+            _renderer.FillRectangle(new AdvancedInventory.UI.Rendering.UiRect(x, y - 0.06f, width, 0.05f),
+                new AdvancedInventory.UI.Rendering.UiColor(8, 14, 21, 235));
+            _renderer.DrawText("TARGETING  |  RELEASE RIGHT ALT TO CLOSE", x + 0.015f, y - 0.044f, 0.012f,
+                new AdvancedInventory.UI.Rendering.UiColor(120, 220, 195, 255));
+            if (_targetOptions.Count == 0)
+            {
+                _renderer.FillRectangle(new AdvancedInventory.UI.Rendering.UiRect(x, y, width, height),
+                    new AdvancedInventory.UI.Rendering.UiColor(12, 18, 26, 220));
+                _renderer.DrawText("No targets in range", x + 0.015f, y + 0.016f, 0.012f,
+                    new AdvancedInventory.UI.Rendering.UiColor(235, 240, 245, 255));
+            }
+            for (var i = 0; i < _targetOptions.Count; i++)
+            {
+                var optionY = y + i * (height + 0.006f);
+                _renderer.FillRectangle(new AdvancedInventory.UI.Rendering.UiRect(x, optionY, width, height),
+                    new AdvancedInventory.UI.Rendering.UiColor(12, 18, 26, 230));
+                _renderer.DrawRectangle(new AdvancedInventory.UI.Rendering.UiRect(x, optionY, width, height),
+                    new AdvancedInventory.UI.Rendering.UiColor(70, 95, 115, 255), 0.001f);
+                _renderer.DrawText(_targetOptions[i].Label, x + 0.015f, optionY + 0.016f, 0.012f,
+                    new AdvancedInventory.UI.Rendering.UiColor(245, 248, 252, 255));
+            }
+            var mouse = Game.GetMouseState();
+            var resolution = Game.Resolution;
+            var mx = resolution.Width <= 0 ? 0 : (float)mouse.X / resolution.Width;
+            var my = resolution.Height <= 0 ? 0 : (float)mouse.Y / resolution.Height;
+            _renderer.FillRectangle(new AdvancedInventory.UI.Rendering.UiRect(mx, my, 0.004f, 0.018f),
+                new AdvancedInventory.UI.Rendering.UiColor(255, 255, 255, 255));
+        }
+
+        private static void SelectTargetOption(int pixelX, int pixelY)
+        {
+            var resolution = Game.Resolution;
+            if (resolution.Width <= 0 || resolution.Height <= 0) return;
+            var x = (float)pixelX / resolution.Width;
+            var y = (float)pixelY / resolution.Height;
+            var index = (int)Math.Floor((y - 0.31f) / 0.058f);
+            if (x < 0.32f || x > 0.68f || index < 0 || index >= _targetOptions.Count) return;
+            var optionY = 0.31f + index * 0.058f;
+            if (y < optionY || y > optionY + 0.052f) return;
+            var action = _targetOptions[index].Action;
+            _targetModeActive = false;
+            _targetOptions.Clear();
+            if (action != null) action();
         }
 
         private static void TryThirdEyeInteract()
@@ -1540,5 +1776,15 @@ namespace AdvancedInventory.RphHost
         public double Radius { get; set; }
         public double MaxWeight { get; set; }
         public int MaxSlots { get; set; }
+        public string NpcModel { get; set; }
+        public string Interaction { get; set; }
+        public bool SpawnNpc { get; set; }
+    }
+
+    internal sealed class TargetOption
+    {
+        public string Label { get; private set; }
+        public Action Action { get; private set; }
+        public TargetOption(string label, Action action) { Label = label; Action = action; }
     }
 }
