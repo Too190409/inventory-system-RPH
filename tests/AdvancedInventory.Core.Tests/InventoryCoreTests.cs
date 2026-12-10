@@ -90,6 +90,24 @@ namespace AdvancedInventory.Core.Tests
         }
 
         [Fact]
+        public void QuickSlotStorePersistsFiveBindings()
+        {
+            var path = Path.Combine(Path.GetTempPath(), "advanced-quickslots-" + System.Guid.NewGuid().ToString("N"), "quickslots.json");
+            var store = new JsonQuickSlotStore();
+            var bindings = new QuickSlotBindings();
+            bindings.Set(0, "food:burger");
+            bindings.Set(4, "item:medkit");
+            store.Save(path, bindings);
+
+            var loaded = store.Load(path);
+
+            Assert.Equal("food:burger", loaded.Get(0));
+            Assert.Null(loaded.Get(1));
+            Assert.Equal("item:medkit", loaded.Get(4));
+            Directory.Delete(Path.GetDirectoryName(path), true);
+        }
+
+        [Fact]
         public void JsonStoreRoundTripsContainer()
         {
             var path = Path.Combine(Path.GetTempPath(), "advanced-inventory-" + System.Guid.NewGuid().ToString("N"), "player.json");
