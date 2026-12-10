@@ -27,19 +27,21 @@ namespace AdvancedInventory.RphHost
             _assembly = assembly;
             _log = log;
             var types = GetTypesSafe(assembly);
-            var searchApi = types.FirstOrDefault(x => x.Name == "SearchItemsAPI");
+            var searchApi = types.FirstOrDefault(x => x.Name == "SearchItemsAPI" || x.Name == "SearchItemAPI");
             var pedApi = types.FirstOrDefault(x => x.Name == "PedAPI");
             if (searchApi == null || pedApi == null)
                 throw new InvalidOperationException("Policing Redefined SearchItemsAPI or PedAPI type was not found.");
 
-            _getPedSearchItems = FindStaticMethod(searchApi, "GetPedSearchItems", 1);
-            _getVehicleSearchItems = FindStaticMethod(searchApi, "GetVehicleSearchItems", 1);
-            _getPedHasBeenPatDown = FindStaticMethod(pedApi, "GetPedHasBeenPatDown", 1);
-            _getVehicleHasBeenSearched = FindStaticMethod(types, "GetHasVehicleBeenSearched", 1);
-            _removeFirearmFromPed = FindStaticMethod(pedApi, "RemoveFirearmFromPed", 2);
-            _giveFirearmToPed = FindStaticMethod(pedApi, "GiveFirearmToPed", 4);
-            _removeWeaponFromPed = FindStaticMethod(pedApi, "RemoveWeaponFromPed", 2);
-            _giveWeaponToPed = FindStaticMethod(pedApi, "GiveWeaponToPed", 4);
+            var firearmType = types.FirstOrDefault(x => x.Name == "FirearmItem");
+            var weaponType = types.FirstOrDefault(x => x.Name == "WeaponItem");
+            _getPedSearchItems = FindStaticMethod(searchApi, "GetPedSearchItems", typeof(Ped));
+            _getVehicleSearchItems = FindStaticMethod(searchApi, "GetVehicleSearchItems", typeof(Vehicle));
+            _getPedHasBeenPatDown = FindStaticMethod(pedApi, "GetPedHasBeenPatDown", typeof(Ped));
+            _getVehicleHasBeenSearched = FindStaticMethod(types, "GetHasVehicleBeenSearched", typeof(Vehicle));
+            _removeFirearmFromPed = firearmType == null ? null : FindStaticMethod(pedApi, "RemoveFirearmFromPed", typeof(Ped), firearmType);
+            _giveFirearmToPed = firearmType == null ? null : FindStaticMethod(pedApi, "GiveFirearmToPed", typeof(Ped), firearmType, typeof(short), typeof(bool));
+            _removeWeaponFromPed = weaponType == null ? null : FindStaticMethod(pedApi, "RemoveWeaponFromPed", typeof(Ped), weaponType);
+            _giveWeaponToPed = weaponType == null ? null : FindStaticMethod(pedApi, "GiveWeaponToPed", typeof(Ped), weaponType, typeof(short), typeof(bool));
 
             if (_getPedSearchItems == null || _getVehicleSearchItems == null)
                 throw new InvalidOperationException("Policing Redefined search item getter methods were not found.");
@@ -208,17 +210,26 @@ namespace AdvancedInventory.RphHost
             catch (ReflectionTypeLoadException ex) { return ex.Types.Where(x => x != null).ToArray(); }
         }
 
-        private static MethodInfo FindStaticMethod(Type type, string name, int parameterCount)
+        private static MethodInfo FindStaticMethod(Type type, string name, params Type[] parameterTypes)
         {
+            if (type == null) return null;
             return type.GetMethods(BindingFlags.Public | BindingFlags.Static)
-                .FirstOrDefault(x => x.Name == name && x.GetParameters().Length == parameterCount);
+                .FirstOrDefault(method =>
+                {
+                    if (method.Name != name) return false;
+                    var parameters = method.GetParameters();
+                    if (parameters.Length != parameterTypes.Length) return false;
+                    for (var i = 0; i < parameters.Length; i++)
+                        if (parameters[i].ParameterType != parameterTypes[i]) return false;
+                    return true;
+                });
         }
 
-        private static MethodInfo FindStaticMethod(Type[] types, string name, int parameterCount)
+        private static MethodInfo FindStaticMethod(Type[] types, string name, params Type[] parameterTypes)
         {
             foreach (var type in types)
             {
-                var method = FindStaticMethod(type, name, parameterCount);
+                var method = FindStaticMethod(type, name, parameterTypes);
                 if (method != null) return method;
             }
             return null;
