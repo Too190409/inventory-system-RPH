@@ -772,7 +772,7 @@ namespace AdvancedInventory.RphHost
             var playerInventory = Game.LocalPlayer.Character.Inventory;
             if (playerInventory.Weapons.Contains(hash)) return false;
 
-            short ammo = 0;
+            short ammo = typeName == "WeaponItem" ? (short)1 : (short)0;
             foreach (var weapon in _targetPed.Inventory.Weapons)
             {
                 if (weapon.Hash == hash) { ammo = weapon.Ammo; break; }
