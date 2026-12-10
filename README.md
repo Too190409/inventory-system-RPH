@@ -9,7 +9,7 @@ This is **not** a FiveM resource. It does not use FiveM Lua, ox_lib, ox_target, 
 
 ## Current status
 
-**Milestone 3 — core and UI logic build/test successfully in GitHub Actions.** The repository includes item catalog validation, inventory transactions, JSON persistence, a two-panel inventory UI layout/controller, mouse hit-testing, search focus, and UI transfer tests. The concrete RPH overlay/input host is not yet complete; this is not yet a playable plugin and no DLL is claimed.
+**Milestone 3 — core and UI logic build/test successfully in GitHub Actions.** The repository includes item catalog validation, inventory transactions, JSON persistence, a two-panel inventory UI layout/controller, mouse hit-testing, search focus, bidirectional transfer tests, and automated CI. The concrete RPH overlay/input host is not yet complete; this is not yet a playable plugin and no DLL is claimed.
 
 ## Read first
 
@@ -17,7 +17,7 @@ This is **not** a FiveM resource. It does not use FiveM Lua, ox_lib, ox_target, 
 - [Architecture and milestone plan](docs/ARCHITECTURE.md)
 - [Configuration example](Configuration/config.json)
 - [Item catalog example](Data/items.json)
-- [Armory locations example](Data/armories.json)\n- [Milestone 2 implementation notes](docs/MILESTONE-2.md)\n- [Core project](src/AdvancedInventory.Core/AdvancedInventory.Core.csproj)\n- [Test project](tests/AdvancedInventory.Core.Tests/AdvancedInventory.Core.Tests.csproj)
+- [Armory locations example](Data/armories.json)\n- [Milestone 2 implementation notes](docs/MILESTONE-2.md)\n- [Milestone 3 UI notes](docs/MILESTONE-3.md)\n- [Core project](src/AdvancedInventory.Core/AdvancedInventory.Core.csproj)\n- [UI project](src/AdvancedInventory.UI/AdvancedInventory.UI.csproj)\n- [Test project](tests/AdvancedInventory.Core.Tests/AdvancedInventory.Core.Tests.csproj)
 
 ## Core design
 
