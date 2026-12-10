@@ -51,22 +51,32 @@ namespace AdvancedInventory.Core.Services
                     var moving = sourceStack.Clone();
                     moving.Quantity = quantity;
                     var destinationAfter = destination.Clone();
-                    var matching = destinationAfter.Items.FirstOrDefault(x => x.CanMergeWith(moving));
-                    var mergeAmount = matching == null ? 0 : Math.Min(quantity, Math.Max(0, definition.StackLimit - matching.Quantity));
-                    var remaining = quantity - mergeAmount;
-                    if (remaining > definition.StackLimit)
-                        return InventoryOperationResult.Fail(InventoryOperationStatus.StackLimitExceeded, "Quantity exceeds stack limit.");
-                    if (remaining > 0 && destinationAfter.Items.Count + 1 > destinationAfter.MaxSlots)
+                    var remaining = quantity;
+
+                    // Fill every compatible stack before allocating new slots.
+                    foreach (var matching in destinationAfter.Items.Where(x => x.CanMergeWith(moving)))
+                    {
+                        var room = Math.Max(0, definition.StackLimit - matching.Quantity);
+                        var mergeAmount = Math.Min(remaining, room);
+                        matching.Quantity += mergeAmount;
+                        remaining -= mergeAmount;
+                        if (remaining == 0) break;
+                    }
+
+                    var newStacks = remaining == 0 ? 0 : (int)Math.Ceiling((double)remaining / definition.StackLimit);
+                    if (destinationAfter.Items.Count + newStacks > destinationAfter.MaxSlots)
                         return InventoryOperationResult.Fail(InventoryOperationStatus.DestinationFull, "Destination has no free slot.");
                     if (destinationAfter.GetCurrentWeight(_catalog.Items) + definition.Weight * quantity > destinationAfter.MaxWeight + 0.000001)
                         return InventoryOperationResult.Fail(InventoryOperationStatus.DestinationOverweight, "Destination weight limit would be exceeded.");
 
-                    if (matching != null && mergeAmount > 0) matching.Quantity += mergeAmount;
-                    if (remaining > 0)
+                    while (remaining > 0)
                     {
-                        moving.Quantity = remaining;
-                        moving.InstanceId = Guid.NewGuid().ToString("N");
-                        destinationAfter.Items.Add(moving);
+                        var amount = Math.Min(remaining, definition.StackLimit);
+                        var newStack = moving.Clone();
+                        newStack.InstanceId = Guid.NewGuid().ToString("N");
+                        newStack.Quantity = amount;
+                        destinationAfter.Items.Add(newStack);
+                        remaining -= amount;
                     }
 
                     var sourceAfter = source.Clone();
