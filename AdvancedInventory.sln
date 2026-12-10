@@ -1,0 +1,24 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AdvancedInventory.Core", "src\AdvancedInventory.Core\AdvancedInventory.Core.csproj", "{A5A42F45-3159-4E84-91D4-8E9AB16A6101}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AdvancedInventory.Core.Tests", "tests\AdvancedInventory.Core.Tests\AdvancedInventory.Core.Tests.csproj", "{0A9BC8D0-A7B7-49E7-B4A7-26E3CF62A1B8}"
+EndProject
+Global
+    GlobalSection(SolutionConfigurationPlatforms) = preSolution
+        Debug|Any CPU = Debug|Any CPU
+        Release|Any CPU = Release|Any CPU
+    EndGlobalSection
+    GlobalSection(ProjectConfigurationPlatforms) = postSolution
+        {A5A42F45-3159-4E84-91D4-8E9AB16A6101}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {A5A42F45-3159-4E84-91D4-8E9AB16A6101}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {A5A42F45-3159-4E84-91D4-8E9AB16A6101}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {A5A42F45-3159-4E84-91D4-8E9AB16A6101}.Release|Any CPU.Build.0 = Release|Any CPU
+        {0A9BC8D0-A7B7-49E7-B4A7-26E3CF62A1B8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {0A9BC8D0-A7B7-49E7-B4A7-26E3CF62A1B8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {0A9BC8D0-A7B7-49E7-B4A7-26E3CF62A1B8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {0A9BC8D0-A7B7-49E7-B4A7-26E3CF62A1B8}.Release|Any CPU.Build.0 = Release|Any CPU
+    EndGlobalSection
+EndGlobal
