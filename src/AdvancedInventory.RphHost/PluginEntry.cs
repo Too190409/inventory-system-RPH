@@ -140,6 +140,16 @@ namespace AdvancedInventory.RphHost
                 _lastSavedContextRevision = _context.Revision;
                 _nextAutosaveUtc = DateTime.UtcNow.AddSeconds(_settings.AutosaveSeconds);
                 _controller = new InventoryUiController(20, 5);
+                _controller.SearchMatcher = (stack, query) =>
+                {
+                    ItemDefinition definition;
+                    if ((stack.DefinitionId ?? string.Empty).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
+                        return true;
+                    return _catalog.TryGet(stack.DefinitionId, out definition) &&
+                        ((definition.Label ?? string.Empty).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                         (definition.Category ?? string.Empty).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                         (definition.Description ?? string.Empty).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0);
+                };
                 _controller.TransferCommitted = OnInventoryTransferCommitted;
                 _controller.ItemUseRequested = OnItemUseRequested;
                 _screen = new InventoryUiScreen();
