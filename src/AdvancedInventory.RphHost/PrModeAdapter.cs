@@ -77,14 +77,14 @@ namespace AdvancedInventory.RphHost
 
         public bool HasPedBeenPatDown(Ped ped)
         {
-            if (_getPedHasBeenPatDown == null || ped == null) return true;
+            if (_getPedHasBeenPatDown == null || ped == null) return false;
             try { return Convert.ToBoolean(_getPedHasBeenPatDown.Invoke(null, new object[] { ped })); }
             catch { return true; }
         }
 
         public bool HasVehicleBeenSearched(Vehicle vehicle)
         {
-            if (_getVehicleHasBeenSearched == null || vehicle == null) return true;
+            if (_getVehicleHasBeenSearched == null || vehicle == null) return false;
             try { return Convert.ToBoolean(_getVehicleHasBeenSearched.Invoke(null, new object[] { vehicle })); }
             catch { return true; }
         }
