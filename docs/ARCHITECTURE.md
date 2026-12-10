@@ -95,7 +95,7 @@ Definitions/configuration are separate from mutable save state. Writes are seria
 ## Milestones and acceptance gates
 
 1. **API research and architecture** — documented RPH rendering/input constraints and PR APIs; no claims of runtime functionality.
-2. **Core and persistence** — item catalog validation, stack operations, capacity checks, atomic transfer tests, backup/recovery tests.
+2. **Core and persistence** — core source and initial test project committed; compile and acceptance-test execution remain pending.
 3. **UI and input** — functional mouse grid, drag/drop, context menu, search, focus gating, ESC/TAB behavior.
 4. **Weapon wheel and quick slots** — actual GTA control suppression, five saved quick slots, no activation while typing/UI open.
 5. **Armory manager** — JSON CRUD, coordinate capture, editor validation, access rules and stock.
