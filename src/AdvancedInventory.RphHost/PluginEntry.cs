@@ -29,20 +29,24 @@ namespace AdvancedInventory.RphHost
         private static bool _previousToggle;
         private static bool _previousClose;
         private static bool _previousClick;
+        private static string _dataDirectory;
 
         public static void Main()
         {
             try
             {
                 var pluginDirectory = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-                var catalogPath = Path.Combine(pluginDirectory ?? string.Empty, "Data", "items.json");
+                _dataDirectory = Path.Combine(pluginDirectory ?? string.Empty, "AdvancedInventory");
+                AppDomain.CurrentDomain.AssemblyResolve += ResolveDependency;
+
+                var catalogPath = Path.Combine(_dataDirectory, "items.ini");
                 if (!File.Exists(catalogPath))
                 {
-                    Game.LogTrivial("[AdvancedInventory] Data/items.json not found: " + catalogPath);
+                    Game.LogTrivial("[AdvancedInventory] AdvancedInventory/items.ini not found: " + catalogPath);
                     return;
                 }
 
-                _catalog = ItemCatalog.FromJson(File.ReadAllText(catalogPath));
+                _catalog = ItemCatalog.FromIni(File.ReadAllText(catalogPath));
                 _transactions = new InventoryTransactionService(_catalog);
                 _player = new InventoryContainer { ContainerId = "player-local", Kind = "Player", OwnerId = "local-player", MaxWeight = 30, MaxSlots = 40 };
                 _context = new InventoryContainer { ContainerId = "context-local", Kind = "Storage", OwnerId = "local-storage", MaxWeight = 100, MaxSlots = 40 };
@@ -54,12 +58,23 @@ namespace AdvancedInventory.RphHost
                 Game.FrameRender += OnFrameRender;
                 _running = true;
                 _inputFiber = GameFiber.StartNew(InputLoop, "AdvancedInventory.Input");
-                Game.LogTrivial("[AdvancedInventory] RPH host loaded. Press TAB to toggle inventory. The default weapon wheel is replaced.");
+                Game.LogTrivial("[AdvancedInventory] Loaded. Press TAB to toggle inventory. Weapon wheel is disabled.");
             }
             catch (Exception ex)
             {
                 Game.LogTrivial("[AdvancedInventory] Startup failed: " + ex);
             }
+        }
+
+        private static Assembly ResolveDependency(object sender, ResolveEventArgs args)
+        {
+            try
+            {
+                var name = new AssemblyName(args.Name).Name + ".dll";
+                var candidate = Path.Combine(_dataDirectory ?? string.Empty, name);
+                return File.Exists(candidate) ? Assembly.LoadFrom(candidate) : null;
+            }
+            catch { return null; }
         }
 
         private static void InputLoop()
@@ -71,7 +86,6 @@ namespace AdvancedInventory.RphHost
                     var keyboard = Game.GetKeyboardState();
                     var mouse = Game.GetMouseState();
                     var resolution = Game.Resolution;
-                    // Replace GTA weapon-wheel control with the inventory. Disable it every game tick.
                     Game.DisableControlAction(0, GameControl.SelectWeapon, true);
                     Game.DisableControlAction(0, GameControl.WeaponWheelUpDown, true);
                     Game.DisableControlAction(0, GameControl.WeaponWheelLeftRight, true);
@@ -81,24 +95,18 @@ namespace AdvancedInventory.RphHost
                     var toggle = keyboard.IsDown(Keys.Tab);
                     var close = keyboard.IsDown(Keys.Escape);
                     var click = mouse.IsLeftButtonDown;
-
                     _input.TogglePressed = toggle && !_previousToggle;
                     _input.ClosePressed = close && !_previousClose;
                     _input.LeftClickPressed = click && !_previousClick;
                     _input.MouseX = resolution.Width <= 0 ? 0 : (float)mouse.X / resolution.Width;
                     _input.MouseY = resolution.Height <= 0 ? 0 : (float)mouse.Y / resolution.Height;
                     _input.TextInput = null;
-
                     _controller.Update(_input, _player, _context, _transactions);
-
                     _previousToggle = toggle;
                     _previousClose = close;
                     _previousClick = click;
                 }
-                catch (Exception ex)
-                {
-                    Game.LogTrivial("[AdvancedInventory] Input loop error: " + ex.Message);
-                }
+                catch (Exception ex) { Game.LogTrivial("[AdvancedInventory] Input loop error: " + ex.Message); }
                 GameFiber.Sleep(10);
             }
         }
@@ -111,10 +119,7 @@ namespace AdvancedInventory.RphHost
                 _renderer.BeginFrame(e.Graphics);
                 _screen.Draw(_renderer, _controller, _player, _context, _catalog, _input);
             }
-            catch (Exception ex)
-            {
-                Game.LogTrivial("[AdvancedInventory] Render error: " + ex.Message);
-            }
+            catch (Exception ex) { Game.LogTrivial("[AdvancedInventory] Render error: " + ex.Message); }
         }
 
         public static void OnUnload(bool isTerminating)
