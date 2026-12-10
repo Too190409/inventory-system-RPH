@@ -28,6 +28,7 @@ namespace AdvancedInventory.RphHost
         public bool StandaloneVehicleStorage { get; private set; }
         public bool StandaloneGroundItems { get; private set; }
         public bool StandaloneArmory { get; private set; }
+        public Keys VehicleStorageKey { get; private set; }
 
         // PR-only preferences. These do not load PR assemblies by themselves.
         public bool PrEnabled { get; private set; }
@@ -54,6 +55,7 @@ namespace AdvancedInventory.RphHost
             StandaloneVehicleStorage = true;
             StandaloneGroundItems = true;
             StandaloneArmory = true;
+            VehicleStorageKey = Keys.E;
             PrEnabled = true;
             PrAutoOpenPedSearch = true;
             PrAutoOpenVehicleSearch = true;
@@ -92,6 +94,7 @@ namespace AdvancedInventory.RphHost
             result.StandaloneVehicleStorage = GetBool(values, "Standalone", "enableVehicleStorage", true);
             result.StandaloneGroundItems = GetBool(values, "Standalone", "enableGroundItems", true);
             result.StandaloneArmory = GetBool(values, "Standalone", "enableArmory", true);
+            result.VehicleStorageKey = GetKey(values, "Standalone", "vehicleStorageKey", Keys.E);
 
             result.PrEnabled = GetBool(values, "PolicingRedefined", "enabled", true);
             result.PrAutoOpenPedSearch = GetBool(values, "PolicingRedefined", "autoOpenPedSearch", true);
