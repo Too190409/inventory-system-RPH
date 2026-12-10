@@ -272,6 +272,11 @@ namespace AdvancedInventory.RphHost
                         changed = true;
                     }
 
+                    if (stack.Metadata == null)
+                    {
+                        stack.Metadata = new System.Collections.Generic.Dictionary<string, string>(StringComparer.Ordinal);
+                        changed = true;
+                    }
                     var ammo = Math.Max(0, weapon.Ammo).ToString(System.Globalization.CultureInfo.InvariantCulture);
                     var loadedAmmo = Math.Max(0, weapon.LoadedAmmo).ToString(System.Globalization.CultureInfo.InvariantCulture);
                     string current;
