@@ -988,7 +988,8 @@ namespace AdvancedInventory.RphHost
                 case "ammo:pistol": return name.Contains("PISTOL") || name.Contains("REVOLVER");
                 case "ammo:smg": return name.Contains("SMG") || name.Contains("MACHINEPISTOL") ||
                     name.Contains("COMBATPDW") || name.Contains("TECPISTOL");
-                case "ammo:rifle": return name.Contains("RIFLE") || name.Contains("CARBINE");
+                case "ammo:rifle": return (name.Contains("RIFLE") || name.Contains("CARBINE")) &&
+                    !name.Contains("SNIPER") && !name.Contains("MARKSMAN") && !name.Contains("PRECISION");
                 case "ammo:mg": return name == "MG" || name.Contains("COMBATMG") ||
                     name.Contains("GUSENBERG") || name.Contains("MINIGUN");
                 case "ammo:shotgun": return name.Contains("SHOTGUN") && name != "SAWEDOFFSHOTGUN";
