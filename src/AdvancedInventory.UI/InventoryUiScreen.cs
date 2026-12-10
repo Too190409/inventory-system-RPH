@@ -73,7 +73,10 @@ namespace AdvancedInventory.UI
 
                 var stack = visible[i];
                 ItemDefinition definition;
-                var label = catalog.TryGet(stack.DefinitionId, out definition) ? definition.Label : stack.DefinitionId;
+                string displayName;
+                var label = stack.Metadata != null && stack.Metadata.TryGetValue("displayName", out displayName)
+                    ? displayName
+                    : (catalog.TryGet(stack.DefinitionId, out definition) ? definition.Label : stack.DefinitionId);
                 renderer.DrawText(Shorten(label, 16), itemSlot.Bounds.X + 0.006f * scale,
                     itemSlot.Bounds.Y + 0.025f * scale, 0.0105f * scale, text);
                 string ammo;
