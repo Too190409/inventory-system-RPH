@@ -1519,6 +1519,8 @@ namespace AdvancedInventory.RphHost
             _running = false;
             try { SavePlayerInventory(true); } catch { }
             try { Game.FrameRender -= OnFrameRender; } catch { }
+            try { if (_prAdapter != null) _prAdapter.Dispose(); } catch { }
+            try { AppDomain.CurrentDomain.AssemblyResolve -= ResolveDependency; } catch { }
             Game.LogTrivial("[AdvancedInventory] RPH host unloaded.");
         }
     }
