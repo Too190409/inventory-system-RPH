@@ -3,6 +3,7 @@ using System.Linq;
 using AdvancedInventory.Core.Catalog;
 using AdvancedInventory.Core.Domain;
 using AdvancedInventory.UI.Layout;
+using AdvancedInventory.UI.Input;
 using AdvancedInventory.UI.Rendering;
 
 namespace AdvancedInventory.UI
@@ -22,17 +23,23 @@ namespace AdvancedInventory.UI
         public InventoryUiScreen(int columns = 5) { _columns = Math.Max(1, columns); }
 
         public void Draw(IInventoryUiRenderer renderer, InventoryUiController controller,
-            InventoryContainer player, InventoryContainer context, ItemCatalog catalog)
+            InventoryContainer player, InventoryContainer context, ItemCatalog catalog, InventoryUiInput input)
         {
             if (renderer == null || controller == null || !controller.IsOpen) return;
             if (player == null || context == null || catalog == null) return;
 
-            var layout = InventoryUiLayout.Create(16f / 9f, controller.VisibleSlots, _columns);
+            var layout = InventoryUiLayout.Create(16f / 9f, controller.VisibleSlots, controller.Columns);
             renderer.FillRectangle(new UiRect(0, 0, 1, 1), Backdrop);
             DrawPanel(renderer, layout.Player, "PLAYER INVENTORY", player, controller, catalog, InventorySide.Player);
             DrawPanel(renderer, layout.Context, controller.ContextTitle ?? "STORAGE", context, controller, catalog, InventorySide.Context);
             if (!string.IsNullOrWhiteSpace(controller.StatusMessage))
                 renderer.DrawText(controller.StatusMessage, 0.055f, 0.875f, 0.014f, Muted);
+            if (input != null)
+            {
+                // Draw an in-game cursor so the UI does not depend on a Windows desktop cursor.
+                renderer.FillRectangle(new UiRect(input.MouseX, input.MouseY, 0.0035f, 0.018f), Text);
+                renderer.FillRectangle(new UiRect(input.MouseX, input.MouseY, 0.014f, 0.0035f), Text);
+            }
         }
 
         private static void DrawPanel(IInventoryUiRenderer renderer, InventoryPanelLayout layout,
