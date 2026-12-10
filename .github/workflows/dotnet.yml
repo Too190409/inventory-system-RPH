@@ -21,41 +21,58 @@ jobs:
         run: dotnet build AdvancedInventory.sln --configuration Release --no-restore
       - name: Test
         run: dotnet test AdvancedInventory.sln --configuration Release --no-build
-      - name: Package RPH plugin
+      - name: Package GTA V folder layout
         shell: pwsh
         run: |
           $output = "src/AdvancedInventory.RphHost/bin/Release/net472"
-          $stage = "artifacts/AdvancedInventory.RPH"
-          $dll = Join-Path $output "AdvancedInventory.RphHost.dll"
+          $stage = "artifacts/GTA V"
+          $plugin = Join-Path $stage "plugin"
+          $data = Join-Path $plugin "AdvancedInventory"
+          $mainDll = Join-Path $output "advancedinventory.dll"
 
-          if (-not (Test-Path $dll)) {
-            throw "RPH plugin DLL was not produced at $dll"
+          if (-not (Test-Path $mainDll)) {
+            throw "Plugin DLL was not produced: $mainDll"
           }
 
-          New-Item -ItemType Directory -Path $stage -Force | Out-Null
-          Copy-Item -Path (Join-Path $output "*") -Destination $stage -Recurse -Force
+          New-Item -ItemType Directory -Path $data -Force | Out-Null
+          New-Item -ItemType Directory -Path (Join-Path $data "image") -Force | Out-Null
+          Copy-Item $mainDll -Destination $plugin
+          foreach ($dependency in @("AdvancedInventory.Core.dll", "AdvancedInventory.UI.dll", "Newtonsoft.Json.dll")) {
+            $source = Join-Path $output $dependency
+            if (-not (Test-Path $source)) { throw "Required dependency missing: $source" }
+            Copy-Item $source -Destination $data
+          }
+
+          Copy-Item "Data/items.ini" (Join-Path $data "items.ini")
+          Copy-Item "RAGENativeUI.dll" (Join-Path $stage "RAGENativeUI.dll")
+          Copy-Item "Package/settings.ini" (Join-Path $data "settings.ini")
+          Copy-Item "Package/Armory.ini" (Join-Path $data "Armory.ini")
+          Copy-Item "Package/image/README.txt" (Join-Path $data "image/README.txt")
 
           @"
-          AdvancedInventory RPH Plugin
+          GTA V folder layout:
+          GTA V/
+          |-- plugin/
+          |   |-- advancedinventory.dll
+          |   |-- AdvancedInventory/
+          |       |-- settings.ini
+          |       |-- items.ini
+          |       |-- Armory.ini
+          |       |-- image/
+          |       |-- AdvancedInventory.Core.dll
+          |       |-- AdvancedInventory.UI.dll
+          |       |-- Newtonsoft.Json.dll
+          |-- RAGENativeUI.dll
 
-          Installation:
-          1. Extract this archive.
-          2. Copy AdvancedInventory.RphHost.dll and the included dependency DLL files
-             into the GTA V root folder's Plugins directory.
-          3. Copy the included Data folder into the same Plugins directory, preserving
-             the folder structure.
+          Install by merging the GTA V folder in this archive with your game folder.
+          RagePluginHook itself must already be installed.
+          "@ | Set-Content (Join-Path $stage "INSTALL.txt") -Encoding UTF8
 
-          Notes:
-          - RagePluginHook must already be installed.
-          - RagePluginHookSDK.dll is a compile-time SDK reference and is not bundled.
-          - Keep the included dependency DLLs beside AdvancedInventory.RphHost.dll.
-          "@ | Set-Content -Path (Join-Path $stage "INSTALL.txt") -Encoding UTF8
-
-          Compress-Archive -Path (Join-Path $stage "*") -DestinationPath "artifacts/AdvancedInventory.RPH.zip" -Force
+          Compress-Archive -Path (Join-Path $stage "*") -DestinationPath "artifacts/AdvancedInventory-RPH.zip" -Force
       - name: Upload RPH plugin artifact
         uses: actions/upload-artifact@v4
         with:
           name: AdvancedInventory-RPH
-          path: artifacts/AdvancedInventory.RPH.zip
+          path: artifacts/AdvancedInventory-RPH.zip
           if-no-files-found: error
           retention-days: 14
