@@ -104,6 +104,33 @@ namespace AdvancedInventory.Core.Tests
         }
 
         [Fact]
+        public void EvidenceStorePersistsSourceAndMetadata()
+        {
+            var path = Path.Combine(Path.GetTempPath(), "advanced-evidence-" + System.Guid.NewGuid().ToString("N"), "records.json");
+            var store = new JsonEvidenceStore();
+            store.Save(path, new List<EvidenceRecord>
+            {
+                new EvidenceRecord
+                {
+                    EvidenceId = "evidence-001",
+                    ItemDefinitionId = "weapon:WEAPON_PISTOL",
+                    SourceType = "PedSearch",
+                    SourceId = "ped-12",
+                    CapturedUtc = DateTime.UtcNow,
+                    Metadata = new Dictionary<string, string> { { "ammo", "24" } }
+                }
+            });
+
+            var loaded = store.Load(path);
+
+            Assert.Single(loaded);
+            Assert.Equal("weapon:WEAPON_PISTOL", loaded[0].ItemDefinitionId);
+            Assert.Equal("ped-12", loaded[0].SourceId);
+            Assert.Equal("24", loaded[0].Metadata["ammo"]);
+            Directory.Delete(Path.GetDirectoryName(path), true);
+        }
+
+        [Fact]
         public void QuickSlotStorePersistsFiveBindings()
         {
             var path = Path.Combine(Path.GetTempPath(), "advanced-quickslots-" + System.Guid.NewGuid().ToString("N"), "quickslots.json");
