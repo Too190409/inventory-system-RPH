@@ -62,21 +62,6 @@ namespace AdvancedInventory.UI
             if (!IsOpen) return;
             if (input.ClosePressed) { Close(); return; }
 
-            if (input.BagEvidencePressed && _selectedInstanceId != null && EvidenceRequested != null)
-            {
-                var evidenceContainer = _selectedSide == InventorySide.Player ? player : context;
-                var evidenceItem = evidenceContainer.Items.FirstOrDefault(x => x.InstanceId == _selectedInstanceId);
-                if (evidenceItem != null && EvidenceRequested(_selectedSide, evidenceItem.Clone()))
-                {
-                    evidenceContainer.Items.Remove(evidenceItem);
-                    evidenceContainer.Revision++;
-                    _selectedInstanceId = null;
-                    StatusMessage = "Evidence bagged.";
-                    return;
-                }
-                StatusMessage = "Evidence bagging failed. Select a searchable item and carry an evidence bag.";
-            }
-
             if (input.RightClickPressed && _selectedInstanceId != null && _selectedSide == InventorySide.Context &&
                 EvidenceRequested != null)
             {
@@ -90,21 +75,6 @@ namespace AdvancedInventory.UI
                     return;
                 }
                 StatusMessage = "Evidence bagging failed. Carry an evidence bag and select a supported weapon.";
-            }
-
-            if (input.UsePressed && _selectedInstanceId != null && _selectedSide == InventorySide.Player)
-            {
-                var selectedItem = player.Items.FirstOrDefault(x => x.InstanceId == _selectedInstanceId);
-                if (selectedItem != null && ItemUseRequested != null && ItemUseRequested(selectedItem.Clone()))
-                {
-                    selectedItem.Quantity--;
-                    if (selectedItem.Quantity <= 0) player.Items.Remove(selectedItem);
-                    player.Revision++;
-                    StatusMessage = "Item used: " + selectedItem.DefinitionId;
-                    _selectedInstanceId = null;
-                    return;
-                }
-                StatusMessage = "This item cannot be used here.";
             }
 
             if (_searchFocused && input.BackspacePressed && _search.Length > 0)
