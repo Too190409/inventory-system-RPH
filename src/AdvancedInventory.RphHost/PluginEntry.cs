@@ -447,7 +447,7 @@ namespace AdvancedInventory.RphHost
 
                 if (nearestVehicle != null)
                 {
-                    OpenVehicleStorage(nearestVehicle);
+                    OpenVehicleStorage(nearestVehicle, true);
                     return;
                 }
 
@@ -541,7 +541,7 @@ namespace AdvancedInventory.RphHost
                     _controller.Open();
                     return;
                 }
-                OpenVehicleStorage(vehicle);
+                OpenVehicleStorage(vehicle, false);
             }
             catch (Exception ex)
             {
@@ -549,7 +549,7 @@ namespace AdvancedInventory.RphHost
             }
         }
 
-        private static void OpenVehicleStorage(Vehicle vehicle)
+        private static void OpenVehicleStorage(Vehicle vehicle, bool trunk)
         {
             try
             {
@@ -564,11 +564,14 @@ namespace AdvancedInventory.RphHost
                 var modelHash = vehicle.Model.Hash.ToString("X8", System.Globalization.CultureInfo.InvariantCulture);
                 var safePlate = SanitizeFilePart(plate);
                 var vehicleId = modelHash + "_" + safePlate;
-                var savePath = Path.Combine(_dataDirectory, "Saves", "Vehicles", vehicleId + ".json");
-                SwitchContextStorage(savePath, "vehicle-" + vehicleId, "Vehicle", plate,
-                    "VEHICLE STORAGE - " + plate, 80, 60);
+                var compartment = trunk ? "trunk" : "glovebox";
+                var savePath = Path.Combine(_dataDirectory, "Saves", "Vehicles", vehicleId + "_" + compartment + ".json");
+                var title = (trunk ? "TRUNK - " : "GLOVEBOX - ") + plate;
+                SwitchContextStorage(savePath, "vehicle-" + vehicleId + "-" + compartment,
+                    trunk ? "VehicleTrunk" : "VehicleGlovebox", plate, title,
+                    trunk ? 80 : 25, trunk ? 60 : 20);
                 _controller.Open();
-                Game.LogTrivial("[AdvancedInventory] Opened persistent storage for vehicle " + plate + ".");
+                Game.LogTrivial("[AdvancedInventory] Opened persistent " + compartment + " storage for vehicle " + plate + ".");
             }
             catch (Exception ex)
             {
