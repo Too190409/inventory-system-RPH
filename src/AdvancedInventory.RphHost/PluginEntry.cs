@@ -772,63 +772,6 @@ namespace AdvancedInventory.RphHost
             if (action != null) action();
         }
 
-        private static void TryThirdEyeInteract()
-        {
-            try
-            {
-                var player = Game.LocalPlayer.Character;
-                Vehicle nearestVehicle = null;
-                var nearestVehicleDistance = double.MaxValue;
-                foreach (var vehicle in player.GetNearbyVehicles(16))
-                {
-                    if (vehicle == null) continue;
-                    var distance = player.DistanceTo(vehicle.RearPosition);
-                    if (distance <= _settings.ThirdEyeRange && distance < nearestVehicleDistance)
-                    {
-                        nearestVehicle = vehicle;
-                        nearestVehicleDistance = distance;
-                    }
-                }
-
-                if (nearestVehicle != null)
-                {
-                    if (_settings.Mode == InventoryMode.PolicingRedefined) OpenPrVehicleSearch(nearestVehicle);
-                    else OpenVehicleStorage(nearestVehicle, true);
-                    return;
-                }
-
-                Ped nearestPed = null;
-                var nearestPedDistance = double.MaxValue;
-                foreach (var ped in player.GetNearbyPeds(16))
-                {
-                    if (ped == null || !ped.IsValid() || ped.Handle == player.Handle || ped.CurrentVehicle != null)
-                        continue;
-                    var distance = player.DistanceTo(ped);
-                    if (distance > _settings.ThirdEyeRange || distance >= nearestPedDistance) continue;
-
-                    var dx = ped.Position.X - player.Position.X;
-                    var dy = ped.Position.Y - player.Position.Y;
-                    var dz = ped.Position.Z - player.Position.Z;
-                    var forward = player.ForwardVector;
-                    var dot = dx * forward.X + dy * forward.Y + dz * forward.Z;
-                    if (distance > 0.001 && dot / distance < 0.35) continue;
-                    nearestPed = ped;
-                    nearestPedDistance = distance;
-                }
-
-                if (nearestPed != null)
-                {
-                    if (_settings.Mode == InventoryMode.PolicingRedefined) OpenPrPedSearch(nearestPed);
-                    else OpenPedSearch(nearestPed);
-                }
-                else Game.LogTrivial("[AdvancedInventory] Third Eye found no nearby ped or vehicle trunk.");
-            }
-            catch (Exception ex)
-            {
-                Game.LogTrivial("[AdvancedInventory] Third Eye targeting failed: " + ex.Message);
-            }
-        }
-
         private static void SuspendCurrentContext()
         {
             SavePlayerInventory(true);
@@ -1032,27 +975,6 @@ namespace AdvancedInventory.RphHost
             _targetPed = null;
             _targetVehicle = null;
             PrSearchItemsByInstanceId.Clear();
-        }
-
-        private static void OpenVehicleOrLocalStorage()
-        {
-            try
-            {
-                var vehicle = Game.LocalPlayer.Character.CurrentVehicle;
-                if (vehicle == null)
-                {
-                    SwitchContextStorage(
-                        Path.Combine(_dataDirectory, "Saves", "storage.json"),
-                        "context-local", "Storage", "local-storage", "LOCAL STORAGE", 100, 40);
-                    _controller.Open();
-                    return;
-                }
-                OpenVehicleStorage(vehicle, false);
-            }
-            catch (Exception ex)
-            {
-                Game.LogTrivial("[AdvancedInventory] Could not open storage: " + ex);
-            }
         }
 
         private static void OpenVehicleStorage(Vehicle vehicle, bool trunk, bool openUi = true)
