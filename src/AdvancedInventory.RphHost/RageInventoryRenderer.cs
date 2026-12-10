@@ -24,17 +24,17 @@ namespace AdvancedInventory.RphHost
 
         public void FillRectangle(UiRect rect, UiColor color)
         {
-            Rage.Graphics.DrawRectangle(ToPixels(rect), ToColor(color));
+            Rage.Rage.Graphics.DrawRectangle(ToPixels(rect), ToColor(color));
         }
 
         public void DrawRectangle(UiRect rect, UiColor color, float thickness)
         {
             var bounds = ToPixels(rect);
             var stroke = thickness * Game.Resolution.Width;
-            Graphics.DrawRectangle(new RectangleF(bounds.X, bounds.Y, bounds.Width, stroke), ToColor(color));
-            Graphics.DrawRectangle(new RectangleF(bounds.X, bounds.Bottom - stroke, bounds.Width, stroke), ToColor(color));
-            Graphics.DrawRectangle(new RectangleF(bounds.X, bounds.Y, stroke, bounds.Height), ToColor(color));
-            Graphics.DrawRectangle(new RectangleF(bounds.Right - stroke, bounds.Y, stroke, bounds.Height), ToColor(color));
+            Rage.Graphics.DrawRectangle(new RectangleF(bounds.X, bounds.Y, bounds.Width, stroke), ToColor(color));
+            Rage.Graphics.DrawRectangle(new RectangleF(bounds.X, bounds.Bottom - stroke, bounds.Width, stroke), ToColor(color));
+            Rage.Graphics.DrawRectangle(new RectangleF(bounds.X, bounds.Y, stroke, bounds.Height), ToColor(color));
+            Rage.Graphics.DrawRectangle(new RectangleF(bounds.Right - stroke, bounds.Y, stroke, bounds.Height), ToColor(color));
         }
 
         public void DrawText(string text, float x, float y, float size, UiColor color)
