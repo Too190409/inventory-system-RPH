@@ -172,7 +172,7 @@ namespace AdvancedInventory.RphHost
                     var keyboard = Game.GetKeyboardState();
                     var mouse = Game.GetMouseState();
                     var resolution = Game.Resolution;
-                    if (_settings.ReplaceWeaponWheel)
+                    if (_settings.ReplaceWeaponWheel && _controller.IsOpen)
                     {
                         Game.DisableControlAction(0, GameControl.SelectWeapon, true);
                         Game.DisableControlAction(0, GameControl.WeaponWheelUpDown, true);
