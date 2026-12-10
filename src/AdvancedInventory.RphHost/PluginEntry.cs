@@ -836,8 +836,12 @@ namespace AdvancedInventory.RphHost
                     if (playerInventory.Weapons.Contains(hash)) return false;
                     if (!suspectInventory.Weapons.Remove(hash)) return false;
 
-                    if (playerInventory.GiveNewWeapon(hash, ammo, false) != null) return true;
-                    suspectInventory.GiveNewWeapon(hash, ammo, false);
+                    try
+                    {
+                        if (playerInventory.GiveNewWeapon(hash, ammo, false) != null) return true;
+                    }
+                    catch { }
+                    try { suspectInventory.GiveNewWeapon(hash, ammo, false); } catch { }
                     return false;
                 }
 
