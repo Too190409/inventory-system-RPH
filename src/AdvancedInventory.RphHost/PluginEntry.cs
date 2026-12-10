@@ -664,8 +664,8 @@ namespace AdvancedInventory.RphHost
                         stack.Metadata = new System.Collections.Generic.Dictionary<string, string>(StringComparer.Ordinal);
                         changed = true;
                     }
-                    var ammo = Math.Max(0, weapon.Ammo).ToString(System.Globalization.CultureInfo.InvariantCulture);
-                    var loadedAmmo = Math.Max(0, weapon.LoadedAmmo).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    var ammo = Math.Max(0, (int)weapon.Ammo).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    var loadedAmmo = Math.Max(0, (int)weapon.LoadedAmmo).ToString(System.Globalization.CultureInfo.InvariantCulture);
                     string current;
                     if (!stack.Metadata.TryGetValue("ammo", out current) || current != ammo)
                     {
