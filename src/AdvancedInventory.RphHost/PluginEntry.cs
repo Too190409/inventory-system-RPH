@@ -492,7 +492,7 @@ namespace AdvancedInventory.RphHost
             {
                 ContainerId = "ped-search-" + ped.Handle,
                 Kind = "PedSearch",
-                OwnerId = ped.Handle.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                OwnerId = ped.Handle.ToString(),
                 MaxWeight = 100,
                 MaxSlots = 40
             };
