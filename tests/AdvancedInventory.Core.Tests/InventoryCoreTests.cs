@@ -149,6 +149,37 @@ namespace AdvancedInventory.Core.Tests
         }
 
         [Fact]
+        public void UiRollsBackDomainTransferWhenExternalGameTransferFails()
+        {
+            var player = new InventoryContainer { MaxWeight = 20, MaxSlots = 20 };
+            var storage = new InventoryContainer { MaxWeight = 20, MaxSlots = 20 };
+            player.Items.Add(new ItemStack("pistol", 1));
+            var ui = new InventoryUiController();
+            ui.TransferCommitted = transfer => false;
+            var transactions = new InventoryTransactionService(Catalog());
+            var layout = InventoryUiLayout.Create(16f / 9f, 20, 5);
+            var playerSlot = layout.Player.Slots[0].Bounds;
+            var contextSlot = layout.Context.Slots[0].Bounds;
+
+            ui.Update(new InventoryUiInput { TogglePressed = true }, player, storage, transactions);
+            ui.Update(new InventoryUiInput {
+                LeftClickPressed = true,
+                MouseX = playerSlot.X + playerSlot.Width / 2,
+                MouseY = playerSlot.Y + playerSlot.Height / 2
+            }, player, storage, transactions);
+            ui.Update(new InventoryUiInput {
+                LeftClickPressed = true,
+                MouseX = contextSlot.X + contextSlot.Width / 2,
+                MouseY = contextSlot.Y + contextSlot.Height / 2
+            }, player, storage, transactions);
+
+            Assert.Single(player.Items);
+            Assert.Equal("pistol", player.Items[0].DefinitionId);
+            Assert.Empty(storage.Items);
+            Assert.Contains("restored", ui.StatusMessage);
+        }
+
+        [Fact]
         public void UiTransfersFromContextBackToPlayer()
         {
             var catalog = Catalog();
