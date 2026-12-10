@@ -17,6 +17,7 @@ namespace AdvancedInventory.RphHost
         public InventoryMode Mode { get; private set; }
         public bool Enabled { get; private set; }
         public Keys InventoryKey { get; private set; }
+        public Keys UseItemKey { get; private set; }
         public Keys CancelKey { get; private set; }
         public bool ReplaceWeaponWheel { get; private set; }
         public double MaxWeight { get; private set; }
@@ -45,6 +46,7 @@ namespace AdvancedInventory.RphHost
             Mode = InventoryMode.Standalone;
             Enabled = true;
             InventoryKey = Keys.Tab;
+            UseItemKey = Keys.U;
             CancelKey = Keys.Escape;
             ReplaceWeaponWheel = true;
             MaxWeight = 30;
@@ -84,6 +86,7 @@ namespace AdvancedInventory.RphHost
 
             result.Enabled = GetBool(values, "General", "enabled", true);
             result.InventoryKey = GetKey(values, "General", "inventoryKey", Keys.Tab);
+            result.UseItemKey = GetKey(values, "General", "useItemKey", Keys.U);
             result.CancelKey = GetKey(values, "General", "cancelKey", Keys.Escape);
             result.ReplaceWeaponWheel = GetBool(values, "General", "replaceWeaponWheel", true);
             result.MaxWeight = GetDouble(values, "Inventory", "maxWeight", 30);
