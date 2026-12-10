@@ -42,6 +42,8 @@ namespace AdvancedInventory.RphHost
         private static readonly object PendingPrSearchGate = new object();
         private static Ped _pendingPrPed;
         private static Vehicle _pendingPrVehicle;
+        private static DateTime _pendingPrVehicleSinceUtc;
+        private static DateTime _nextPrVehicleSearchPollUtc;
         private static readonly Dictionary<string, object> PrSearchItemsByInstanceId = new Dictionary<string, object>(StringComparer.Ordinal);
         private static InventoryContainer _suspendedContext;
         private static string _suspendedContextSavePath;
@@ -529,6 +531,7 @@ namespace AdvancedInventory.RphHost
             lock (PendingPrSearchGate)
             {
                 _pendingPrVehicle = vehicle;
+                _pendingPrVehicleSinceUtc = DateTime.UtcNow;
                 _pendingPrPed = null;
             }
         }
@@ -546,8 +549,23 @@ namespace AdvancedInventory.RphHost
                 _pendingPrVehicle = null;
             }
 
-            if (ped != null && ped.IsValid()) OpenPrPedSearch(ped);
-            else if (vehicle != null) OpenPrVehicleSearch(vehicle);
+            if (ped != null && ped.IsValid())
+            {
+                OpenPrPedSearch(ped);
+                return;
+            }
+            if (vehicle == null || !vehicle.IsValid()) return;
+            if (DateTime.UtcNow < _nextPrVehicleSearchPollUtc) return;
+            _nextPrVehicleSearchPollUtc = DateTime.UtcNow.AddMilliseconds(250);
+            if (_prAdapter.HasVehicleBeenSearched(vehicle))
+            {
+                lock (PendingPrSearchGate) _pendingPrVehicle = null;
+                OpenPrVehicleSearch(vehicle);
+            }
+            else if (DateTime.UtcNow - _pendingPrVehicleSinceUtc > TimeSpan.FromMinutes(2))
+            {
+                lock (PendingPrSearchGate) _pendingPrVehicle = null;
+            }
         }
 
         private static void TryThirdEyeInteract()
