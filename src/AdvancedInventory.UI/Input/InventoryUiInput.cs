@@ -8,6 +8,8 @@ namespace AdvancedInventory.UI.Input
         public bool LeftClickReleased { get; set; }
         public bool LeftButtonDown { get; set; }
         public bool MouseInteractionEnabled { get; set; } = true;
+        public bool DarkTheme { get; set; } = true;
+        public float UiScale { get; set; } = 1f;
         public bool RightClickPressed { get; set; }
         public bool BackspacePressed { get; set; }
         public bool UsePressed { get; set; }
