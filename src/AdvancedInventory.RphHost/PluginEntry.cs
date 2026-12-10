@@ -601,13 +601,167 @@ namespace AdvancedInventory.RphHost
             }
         }
 
-        private static void OpenPedSearch(Ped ped)
+        private static void SuspendCurrentContext()
         {
-            if (ped == null || !ped.IsValid()) return;
             SavePlayerInventory(true);
             _suspendedContext = _context;
             _suspendedContextSavePath = _contextSavePath;
             _suspendedContextTitle = _controller.ContextTitle;
+        }
+
+        private static void OpenPrPedSearch(Ped ped)
+        {
+            if (_prAdapter == null || ped == null || !ped.IsValid()) return;
+            var items = _settings.PrShowPedSearchItems ? _prAdapter.GetPedSearchItems(ped) : new List<object>();
+            SuspendCurrentContext();
+            _targetPed = ped;
+            _targetVehicle = null;
+            _context = BuildPrSearchContainer(items, "PrPedSearch", ped.Handle.ToString(), "PR SUSPECT SEARCH");
+            _contextSavePath = null;
+            _lastSavedContextRevision = -1;
+            _controller.ContextTitle = "PR SUSPECT SEARCH";
+            _controller.Open();
+            Game.LogTrivial("[AdvancedInventory] Opened Policing Redefined ped search (" + items.Count + " entries).");
+        }
+
+        private static void OpenPrVehicleSearch(Vehicle vehicle)
+        {
+            if (_prAdapter == null || vehicle == null) return;
+            var items = _settings.PrShowVehicleSearchItems ? _prAdapter.GetVehicleSearchItems(vehicle) : new List<object>();
+            SuspendCurrentContext();
+            _targetPed = null;
+            _targetVehicle = vehicle;
+            _context = BuildPrSearchContainer(items, "PrVehicleSearch", vehicle.Handle.ToString(), "PR VEHICLE SEARCH");
+            _contextSavePath = null;
+            _lastSavedContextRevision = -1;
+            _controller.ContextTitle = "PR VEHICLE SEARCH";
+            _controller.Open();
+            Game.LogTrivial("[AdvancedInventory] Opened Policing Redefined vehicle search (" + items.Count + " entries).");
+        }
+
+        private static InventoryContainer BuildPrSearchContainer(IList<object> searchItems,
+            string kind, string ownerId, string title)
+        {
+            PrSearchItemsByInstanceId.Clear();
+            var container = new InventoryContainer
+            {
+                ContainerId = kind.ToLowerInvariant() + "-" + Guid.NewGuid().ToString("N"),
+                Kind = kind,
+                OwnerId = ownerId,
+                MaxWeight = 100,
+                MaxSlots = Math.Max(40, searchItems == null ? 0 : searchItems.Count)
+            };
+
+            if (searchItems == null) return container;
+            foreach (var searchItem in searchItems)
+            {
+                if (searchItem == null) continue;
+                var typeName = searchItem.GetType().Name;
+                var value = ReadPrMember(searchItem, "Value") ?? ReadPrMember(searchItem, "Name");
+                var weaponModelId = ReadPrMember(searchItem, "WeaponModelId");
+                var displayName = value == null ? typeName : Convert.ToString(value);
+                if (string.IsNullOrWhiteSpace(displayName)) displayName = typeName;
+
+                string definitionId = null;
+                if ((typeName == "FirearmItem" || typeName == "WeaponItem") && weaponModelId != null)
+                {
+                    var model = Convert.ToString(weaponModelId);
+                    if (model.StartsWith("WEAPON_", StringComparison.OrdinalIgnoreCase))
+                        model = model.Substring("WEAPON_".Length);
+                    WeaponHash hash;
+                    ItemDefinition weaponDefinition;
+                    if (TryParseWeaponHash(model, out hash) && TryGetWeaponDefinition(hash, out weaponDefinition))
+                        definitionId = weaponDefinition.Id;
+                }
+
+                if (definitionId == null)
+                {
+                    definitionId = "pr:" + Guid.NewGuid().ToString("N");
+                    _catalog.AddRuntimeDefinition(new ItemDefinition
+                    {
+                        Id = definitionId,
+                        Label = displayName,
+                        Description = "Policing Redefined search result",
+                        Category = "PR Search",
+                        Weight = 0,
+                        StackLimit = 1,
+                        Usable = false,
+                        Equippable = false
+                    });
+                }
+
+                var stack = new ItemStack(definitionId, 1);
+                stack.Metadata["displayName"] = displayName;
+                stack.Metadata["prType"] = typeName;
+                stack.Metadata["prObjectKey"] = Guid.NewGuid().ToString("N");
+                if (weaponModelId != null) stack.Metadata["weaponModelId"] = Convert.ToString(weaponModelId);
+                AddPrMetadata(searchItem, stack, "Chance", "chance");
+                AddPrMetadata(searchItem, stack, "Location", "location");
+                AddPrMetadata(searchItem, stack, "IsStolen", "isStolen");
+                AddPrMetadata(searchItem, stack, "IsVisible", "isVisible");
+                AddPrMetadata(searchItem, stack, "FirearmState", "firearmState");
+                AddPrMetadata(searchItem, stack, "DrugType", "drugType");
+                container.Items.Add(stack);
+                PrSearchItemsByInstanceId[stack.InstanceId] = searchItem;
+            }
+            return container;
+        }
+
+        private static object ReadPrMember(object source, string name)
+        {
+            if (source == null) return null;
+            var type = source.GetType();
+            var property = type.GetProperty(name, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
+            if (property != null) return property.GetValue(source, null);
+            var field = type.GetField(name, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
+            return field == null ? null : field.GetValue(source);
+        }
+
+        private static void AddPrMetadata(object source, ItemStack stack, string member, string key)
+        {
+            var value = ReadPrMember(source, member);
+            if (value != null) stack.Metadata[key] = Convert.ToString(value);
+        }
+
+        private static bool TryTransferPrPedItem(InventoryTransferEventArgs transfer)
+        {
+            if (!_settings.PrAllowTakePedSearchItems || _prAdapter == null ||
+                transfer.SourceSide != InventorySide.Context || transfer.DestinationSide != InventorySide.Player ||
+                _targetPed == null || !_targetPed.IsValid()) return false;
+
+            object searchItem;
+            if (!PrSearchItemsByInstanceId.TryGetValue(transfer.Item.InstanceId, out searchItem)) return false;
+            var typeName = searchItem.GetType().Name;
+            if (typeName != "FirearmItem" && typeName != "WeaponItem") return false;
+
+            string model;
+            if (transfer.Item.Metadata == null || !transfer.Item.Metadata.TryGetValue("weaponModelId", out model))
+                return false;
+            if (model.StartsWith("WEAPON_", StringComparison.OrdinalIgnoreCase))
+                model = model.Substring("WEAPON_".Length);
+            WeaponHash hash;
+            if (!TryParseWeaponHash(model, out hash)) return false;
+            var playerInventory = Game.LocalPlayer.Character.Inventory;
+            if (playerInventory.Weapons.Contains(hash)) return false;
+
+            short ammo = 0;
+            foreach (var weapon in _targetPed.Inventory.Weapons)
+            {
+                if (weapon.Hash == hash) { ammo = weapon.Ammo; break; }
+            }
+
+            string error;
+            var success = _prAdapter.TryTakePedItem(_targetPed, Game.LocalPlayer.Character,
+                searchItem, ammo, out error);
+            if (success) PrSearchItemsByInstanceId.Remove(transfer.Item.InstanceId);
+            else Game.LogTrivial("[AdvancedInventory] PR search item remains in suspect inventory: " + error);
+            return success;
+        }
+
+        private static void OpenPedSearch(Ped ped)
+        {
+            if (ped == null || !ped.IsValid()) return;
+            SuspendCurrentContext();
             _targetPed = ped;
 
             var search = new InventoryContainer
