@@ -102,8 +102,8 @@ namespace AdvancedInventory.RphHost
                 _inventoryStore = new JsonInventoryStore();
                 _quickSlotStore = new JsonQuickSlotStore();
                 _quickSlotSavePath = Path.Combine(_dataDirectory, "Saves", "quickslots.json");
-                _quickSlots = _quickSlotStore.Load(_quickSlotSavePath);
-                _player = _inventoryStore.Load(_playerSavePath);
+                _quickSlots = SafeLoadQuickSlots(_quickSlotSavePath);
+                _player = SafeLoadContainer(_playerSavePath, "player");
                 if (_player == null)
                 {
                     _newPlayerSave = true;
@@ -122,7 +122,7 @@ namespace AdvancedInventory.RphHost
                 }
                 _lastSavedRevision = _player.Revision;
                 _contextSavePath = Path.Combine(_dataDirectory, "Saves", "storage.json");
-                _context = _inventoryStore.Load(_contextSavePath);
+                _context = SafeLoadContainer(_contextSavePath, "local storage");
                 if (_context == null)
                 {
                     _context = new InventoryContainer
@@ -434,7 +434,7 @@ namespace AdvancedInventory.RphHost
             }
 
             SavePlayerInventory(true);
-            var loaded = _inventoryStore.Load(savePath);
+            var loaded = SafeLoadContainer(savePath, title);
             if (loaded == null)
             {
                 loaded = new InventoryContainer
@@ -704,6 +704,26 @@ namespace AdvancedInventory.RphHost
             {
                 Game.LogTrivial("[AdvancedInventory] GTA weapon transfer failed: " + ex.Message);
                 return false;
+            }
+        }
+
+        private static InventoryContainer SafeLoadContainer(string path, string label)
+        {
+            try { return _inventoryStore.Load(path); }
+            catch (Exception ex)
+            {
+                Game.LogTrivial("[AdvancedInventory] Could not load " + label + " save; starting an empty container. The invalid save was preserved/quarantined: " + ex.Message);
+                return null;
+            }
+        }
+
+        private static QuickSlotBindings SafeLoadQuickSlots(string path)
+        {
+            try { return _quickSlotStore.Load(path); }
+            catch (Exception ex)
+            {
+                Game.LogTrivial("[AdvancedInventory] Quick-slot save could not be loaded; using empty slots: " + ex.Message);
+                return new QuickSlotBindings();
             }
         }
 
