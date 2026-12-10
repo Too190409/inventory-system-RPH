@@ -122,7 +122,7 @@ namespace AdvancedInventory.RphHost
             if (result.MaxWeight <= 0) throw new FormatException("[Inventory] maxWeight must be greater than zero.");
             if (result.MaxSlots < 1) throw new FormatException("[Inventory] maxSlots must be at least 1.");
             if (result.AutosaveSeconds < 0) throw new FormatException("[Inventory] autosaveSeconds cannot be negative.");
-            if (result.UiScale <= 0 || result.UiScale > 3) throw new FormatException("[UI] scale must be between 0 and 3.");
+            if (result.UiScale < 0.6 || result.UiScale > 1.1) throw new FormatException("[UI] scale must be between 0.6 and 1.1.");
             if (result.ThirdEyeRange < 1 || result.ThirdEyeRange > 10) throw new FormatException("[Standalone] thirdEyeRange must be between 1 and 10 meters.");
             return result;
         }
