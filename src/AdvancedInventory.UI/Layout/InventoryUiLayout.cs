@@ -38,8 +38,9 @@ namespace AdvancedInventory.UI.Layout
 
         public static InventoryUiLayout Create(float aspectRatio, int visibleSlots, int columns, float scale = 1f)
         {
-            if (aspectRatio <= 0 || visibleSlots < 1 || columns < 1 || scale <= 0 || scale > 3)
+            if (aspectRatio <= 0 || visibleSlots < 1 || columns < 1 || scale <= 0)
                 throw new ArgumentOutOfRangeException("Invalid UI layout dimensions.");
+            scale = Math.Max(0.6f, Math.Min(1.1f, scale));
 
             var rows = (int)Math.Ceiling((double)visibleSlots / columns);
             var panelY = (1f - 0.68f * scale) / 2f;
