@@ -39,6 +39,7 @@ namespace AdvancedInventory.UI
         public string StatusMessage { get; private set; }
         public Func<InventoryTransferEventArgs, bool> TransferCommitted { get; set; }
         public Func<ItemStack, bool> ItemUseRequested { get; set; }
+        public Func<ItemStack, string, bool> SearchMatcher { get; set; }
 
         public InventoryUiController(int visibleSlots = 20, int columns = 5)
         {
@@ -201,9 +202,13 @@ namespace AdvancedInventory.UI
 
         private bool IsVisible(ItemStack stack)
         {
-            return string.IsNullOrWhiteSpace(_search) ||
-                   (stack.DefinitionId ?? string.Empty).IndexOf(_search, StringComparison.OrdinalIgnoreCase) >= 0;
+            if (string.IsNullOrWhiteSpace(_search)) return true;
+            return SearchMatcher != null
+                ? SearchMatcher(stack, _search)
+                : (stack.DefinitionId ?? string.Empty).IndexOf(_search, StringComparison.OrdinalIgnoreCase) >= 0;
         }
+
+        public bool IsItemVisible(ItemStack stack) { return IsVisible(stack); }
 
         public string GetSelectedInstanceId() { return _selectedInstanceId; }
         public InventorySide? GetSelectedSide() { return _selectedInstanceId == null ? (InventorySide?)null : _selectedSide; }
