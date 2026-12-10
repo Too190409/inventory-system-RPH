@@ -81,7 +81,7 @@ namespace AdvancedInventory.UI
             if (_searchFocused && !string.IsNullOrEmpty(input.TextInput))
                 _search += new string(input.TextInput.Where(c => !char.IsControl(c)).ToArray());
 
-            var layout = InventoryUiLayout.Create(16f / 9f, _visibleSlots, _columns);
+            var layout = InventoryUiLayout.Create(16f / 9f, _visibleSlots, _columns, input.UiScale);
             if (input.LeftClickReleased && _selectedInstanceId != null)
             {
                 var playerDropSlot = layout.Player.HitTest(input.MouseX, input.MouseY);
