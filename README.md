@@ -9,7 +9,7 @@ This is **not** a FiveM resource. It does not use FiveM Lua, ox_lib, ox_target, 
 
 ## Current status
 
-**Milestone 3 — core and UI logic were confirmed building/testing successfully in GitHub Actions; additional regression hardening is committed and awaiting a fresh run.** The repository includes item catalog validation, inventory transactions, JSON persistence, a two-panel inventory UI layout/controller, mouse hit-testing, search focus, bidirectional transfer tests, and automated CI. The concrete RPH overlay/input host is not yet complete; this is not yet a playable plugin and no DLL is claimed.
+**Milestone 4 — RPH host scaffold committed; build and in-game verification pending.** The repository includes item catalog validation, inventory transactions, JSON persistence, a two-panel UI controller, an RPH plugin entrypoint, F5/Esc input polling, and an RPH graphics renderer. The host currently creates temporary in-memory containers only; persistence, real GTA item/weapon integration, text input, drag/drop, and Policing Redefined integration are not yet connected. No playable release DLL is claimed.
 
 ## Read first
 
@@ -17,7 +17,7 @@ This is **not** a FiveM resource. It does not use FiveM Lua, ox_lib, ox_target, 
 - [Architecture and milestone plan](docs/ARCHITECTURE.md)
 - [Configuration example](Configuration/config.json)
 - [Item catalog example](Data/items.json)
-- [Armory locations example](Data/armories.json)\n- [Milestone 2 implementation notes](docs/MILESTONE-2.md)\n- [Milestone 3 UI notes](docs/MILESTONE-3.md)\n- [Core project](src/AdvancedInventory.Core/AdvancedInventory.Core.csproj)\n- [UI project](src/AdvancedInventory.UI/AdvancedInventory.UI.csproj)\n- [Test project](tests/AdvancedInventory.Core.Tests/AdvancedInventory.Core.Tests.csproj)
+- [Armory locations example](Data/armories.json)\n- [Milestone 2 implementation notes](docs/MILESTONE-2.md)\n- [Milestone 3 UI notes](docs/MILESTONE-3.md)\n- [RPH host integration](docs/RPH-HOST.md)\n- [Core project](src/AdvancedInventory.Core/AdvancedInventory.Core.csproj)\n- [UI project](src/AdvancedInventory.UI/AdvancedInventory.UI.csproj)\n- [RPH host project](src/AdvancedInventory.RphHost/AdvancedInventory.RphHost.csproj)\n- [Test project](tests/AdvancedInventory.Core.Tests/AdvancedInventory.Core.Tests.csproj)
 
 ## Core design
 
@@ -31,7 +31,7 @@ One consistent UI will show player inventory at left and the actual context inve
 
 ## Build requirements
 
-The inventory core and UI logic libraries build and test without proprietary game assemblies. The concrete RPH plugin host/renderer still requires the user's local RagePluginHook.dll SDK reference and a matching GTA V Legacy/RPH installation for compile and in-game verification. LSPDFR and Policing Redefined references must remain optional and mode-specific; proprietary assemblies are not committed.
+The inventory core and UI logic libraries build and test without proprietary game assemblies. The RPH host targets .NET Framework 4.7.2 and references the RagePluginHook 1.124.0 NuGet package plus the committed RAGENativeUI.dll. Build and in-game verification still require a Windows environment with GTA V Legacy and a matching RPH installation. LSPDFR and Policing Redefined references must remain optional and mode-specific; proprietary assemblies are not committed.
 
 ## Milestones
 
