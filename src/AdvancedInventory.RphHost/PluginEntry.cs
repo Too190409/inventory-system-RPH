@@ -63,9 +63,9 @@ namespace AdvancedInventory.RphHost
                         return;
                     }
 
-                    // PR adapter is intentionally not initialized until the installed PR API
-                    // signatures and writable search semantics are verified.
-                    Game.LogTrivial("[AdvancedInventory] PR mode selected. PR adapter is not connected in this build; no fake search or transfer data will be shown.");
+                    // Never show a misleading empty/fabricated PR inventory while the adapter is unavailable.
+                    Game.LogTrivial("[AdvancedInventory] PR mode is not available in this build. Install/use Standalone mode until the PR adapter is implemented and verified.");
+                    return;
                 }
 
                 var catalogPath = Path.Combine(_dataDirectory, "items.ini");
