@@ -833,6 +833,64 @@ namespace AdvancedInventory.RphHost
             SavePlayerInventory(false);
         }
 
+        private static bool TryApplyWeaponAttachment(string itemId)
+        {
+            string componentName;
+            switch (itemId)
+            {
+                case "attachment:pistol_suppressor": componentName = "COMPONENT_AT_PI_SUPP"; break;
+                case "attachment:pistol_flashlight": componentName = "COMPONENT_AT_PI_FLSH"; break;
+                case "attachment:rifle_suppressor": componentName = "COMPONENT_AT_AR_SUPP"; break;
+                case "attachment:rifle_grip": componentName = "COMPONENT_AT_AR_AFGRIP"; break;
+                case "attachment:rifle_flashlight": componentName = "COMPONENT_AT_AR_FLSH"; break;
+                case "attachment:scope_small": componentName = "COMPONENT_AT_SCOPE_SMALL"; break;
+                case "attachment:scope_medium": componentName = "COMPONENT_AT_SCOPE_MEDIUM"; break;
+                case "attachment:scope_large": componentName = "COMPONENT_AT_SCOPE_LARGE"; break;
+                default: return false;
+            }
+
+            var inventory = Game.LocalPlayer.Character.Inventory;
+            var equipped = inventory.EquippedWeapon;
+            if (equipped != null && WeaponMatchesAttachment(equipped.Hash.ToString(), itemId))
+            {
+                inventory.AddComponentToWeapon(equipped.Asset, componentName);
+                return true;
+            }
+
+            foreach (var weapon in inventory.Weapons)
+            {
+                if (equipped != null && weapon.Hash == equipped.Hash) continue;
+                if (!WeaponMatchesAttachment(weapon.Hash.ToString(), itemId)) continue;
+                inventory.AddComponentToWeapon(weapon.Asset, componentName);
+                return true;
+            }
+            return false;
+        }
+
+        private static bool WeaponMatchesAttachment(string weaponName, string attachmentId)
+        {
+            var name = NormalizeWeaponName(weaponName);
+            switch (attachmentId)
+            {
+                case "attachment:pistol_suppressor":
+                case "attachment:pistol_flashlight":
+                    return name.Contains("PISTOL") || name.Contains("REVOLVER");
+                case "attachment:rifle_suppressor":
+                case "attachment:rifle_grip":
+                case "attachment:rifle_flashlight":
+                    return name.Contains("RIFLE") || name.Contains("CARBINE") ||
+                        name.Contains("SMG") || name.Contains("COMBATMG") || name == "MG";
+                case "attachment:scope_small":
+                    return name.Contains("RIFLE") || name.Contains("CARBINE") || name.Contains("SMG");
+                case "attachment:scope_medium":
+                    return name.Contains("RIFLE") || name.Contains("CARBINE") || name.Contains("SNIPER");
+                case "attachment:scope_large":
+                    return name.Contains("SNIPER") || name.Contains("MARKSMANRIFLE") ||
+                        name.Contains("PRECISIONRIFLE");
+                default: return false;
+            }
+        }
+
         private static bool TryApplyAmmoPack(string itemId)
         {
             var packSize = 0;
@@ -910,6 +968,7 @@ namespace AdvancedInventory.RphHost
                 if (!ped.IsAlive) return false;
                 var id = item.DefinitionId.ToLowerInvariant();
                 if (id.StartsWith("ammo:", StringComparison.Ordinal)) return TryApplyAmmoPack(id);
+                if (id.StartsWith("attachment:", StringComparison.Ordinal)) return TryApplyWeaponAttachment(id);
                 if (id == "item:bodyarmor")
                 {
                     if (ped.Armor >= 100) return false;
