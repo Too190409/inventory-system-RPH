@@ -228,7 +228,7 @@ namespace AdvancedInventory.RphHost
 
                     var vehicleStoragePressed = keyboard.IsDown(_settings.VehicleStorageKey);
                     if (_settings.Mode == InventoryMode.Standalone && _settings.StandaloneVehicleStorage &&
-                        vehicleStoragePressed && !_previousVehicleStorage)
+                        vehicleStoragePressed && !_previousVehicleStorage && !_controller.IsOpen)
                     {
                         OpenVehicleOrLocalStorage();
                     }
@@ -236,7 +236,7 @@ namespace AdvancedInventory.RphHost
 
                     var armoryPressed = keyboard.IsDown(_settings.ArmoryInteractKey);
                     if (_settings.Mode == InventoryMode.Standalone && _settings.StandaloneArmory &&
-                        armoryPressed && !_previousArmoryKey)
+                        armoryPressed && !_previousArmoryKey && !_controller.IsOpen)
                     {
                         TryOpenNearbyArmory();
                     }
