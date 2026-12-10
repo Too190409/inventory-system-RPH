@@ -114,7 +114,6 @@ namespace AdvancedInventory.RphHost
         {
             _running = false;
             try { Game.FrameRender -= OnFrameRender; } catch { }
-            try { if (_inputFiber != null && _inputFiber.IsAlive) _inputFiber.Abort(); } catch { }
             Game.LogTrivial("[AdvancedInventory] RPH host unloaded.");
         }
     }
