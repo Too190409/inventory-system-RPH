@@ -265,14 +265,16 @@ namespace AdvancedInventory.RphHost
                     var close = keyboard.IsDown(_settings.CancelKey);
                     var click = _settings.MouseInteraction && mouse.IsLeftButtonDown;
                     var rightClick = _settings.MouseInteraction && mouse.IsRightButtonDown;
-                    if (_targetModeActive && click && !_previousClick) SelectTargetOption(mouse.X, mouse.Y);
+                    var targetingClick = _targetModeActive && click && !_previousClick;
+                    if (targetingClick) SelectTargetOption(mouse.X, mouse.Y);
+                    var inventoryClick = click && !_previousClick && !targetingClick;
                     _input.RightClickPressed = rightClick && !_previousRightClick;
                     _previousRightClick = rightClick;
                     _input.TogglePressed = toggle && !_previousToggle;
                     _input.ClosePressed = close && !_previousClose;
-                    _input.LeftClickPressed = click && !_previousClick;
+                    _input.LeftClickPressed = inventoryClick;
                     _input.LeftClickReleased = !click && _previousClick;
-                    _input.LeftButtonDown = click;
+                    _input.LeftButtonDown = click && !targetingClick;
                     _input.MouseInteractionEnabled = _settings.MouseInteraction;
                     _input.DarkTheme = _settings.DarkTheme;
                     _input.UiScale = (float)_settings.UiScale;
@@ -675,12 +677,21 @@ namespace AdvancedInventory.RphHost
                     var create = worldType.GetMethods(BindingFlags.Public | BindingFlags.Static)
                         .FirstOrDefault(x => x.Name == "CreatePed" && x.GetParameters().Length == 3 &&
                             x.GetParameters()[0].ParameterType.IsAssignableFrom(modelType) &&
-                            x.GetParameters()[1].ParameterType == vectorType);
+                            x.GetParameters()[1].ParameterType == vectorType &&
+                            x.GetParameters()[2].ParameterType == typeof(float));
                     if (create == null) throw new MissingMethodException("Rage.World.CreatePed(Model, Vector3, float) was not found.");
                     var npc = create.Invoke(null, new object[] { model, position, (float)armory.Heading }) as Ped;
                     if (npc == null || !npc.IsValid()) throw new InvalidOperationException("RPH did not create the armory NPC.");
                     SetBooleanProperty(npc, "IsPersistent", true);
                     SetBooleanProperty(npc, "BlockPermanentEvents", true);
+                    try
+                    {
+                        var tasks = npc.Tasks;
+                        var standStill = tasks.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance)
+                            .FirstOrDefault(x => x.Name == "StandStill" && x.GetParameters().Length == 1);
+                        if (standStill != null) standStill.Invoke(tasks, new object[] { -1 });
+                    }
+                    catch { }
                     _armoryNpcs[armory.Id] = npc;
                     Game.LogTrivial("[AdvancedInventory] Spawned armory NPC '" + armory.NpcModel + "' for " + armory.Name + ".");
                     var dispose = modelType.GetMethod("Dispose", Type.EmptyTypes);
@@ -705,7 +716,8 @@ namespace AdvancedInventory.RphHost
             var options = new List<TargetOption>();
             var player = Game.LocalPlayer.Character;
             var pedCandidates = player.GetNearbyPeds(16)
-                .Where(x => x != null && x.IsValid() && x.Handle != player.Handle && x.CurrentVehicle == null)
+                 .Where(x => x != null && x.IsValid() && x.Handle != player.Handle && x.CurrentVehicle == null &&
+                    !_armoryNpcs.Values.Any(npc => npc != null && npc.Handle == x.Handle))
                 .Select(x => new { Ped = x, Distance = player.DistanceTo(x) })
                 .Where(x => x.Distance <= _settings.ThirdEyeRange)
                 .OrderBy(x => x.Distance).Take(4);
@@ -1761,6 +1773,11 @@ namespace AdvancedInventory.RphHost
             try { SavePlayerInventory(true); } catch { }
             try { Game.FrameRender -= OnFrameRender; } catch { }
             try { if (_prAdapter != null) _prAdapter.Dispose(); } catch { }
+            foreach (var npc in _armoryNpcs.Values)
+            {
+                try { if (npc != null && npc.IsValid()) npc.Delete(); } catch { }
+            }
+            _armoryNpcs.Clear();
             try { AppDomain.CurrentDomain.AssemblyResolve -= ResolveDependency; } catch { }
             Game.LogTrivial("[AdvancedInventory] RPH host unloaded.");
         }
