@@ -781,6 +781,63 @@ namespace AdvancedInventory.RphHost
             SavePlayerInventory(false);
         }
 
+        private static bool TryApplyAmmoPack(string itemId)
+        {
+            var packSize = 0;
+            if (itemId == "ammo:pistol") packSize = 24;
+            else if (itemId == "ammo:smg") packSize = 48;
+            else if (itemId == "ammo:rifle") packSize = 60;
+            else if (itemId == "ammo:mg") packSize = 100;
+            else if (itemId == "ammo:shotgun") packSize = 12;
+            else if (itemId == "ammo:beanbag") packSize = 8;
+            else if (itemId == "ammo:taser") packSize = 2;
+            else if (itemId == "ammo:sniper") packSize = 10;
+            else if (itemId == "ammo:grenade") packSize = 5;
+            else if (itemId == "ammo:rocket") packSize = 2;
+            else if (itemId == "ammo:firework") packSize = 5;
+            else if (itemId == "ammo:flare") packSize = 5;
+            if (packSize <= 0) return false;
+
+            var weapons = Game.LocalPlayer.Character.Inventory.Weapons;
+            foreach (var weapon in weapons)
+            {
+                if (!WeaponMatchesAmmoType(weapon.Hash.ToString(), itemId)) continue;
+                var currentAmmo = (int)weapon.Ammo;
+                var maximumAmmo = (int)weapon.MaximumAmmo;
+                if (maximumAmmo <= currentAmmo) continue;
+                var newAmmo = Math.Min(maximumAmmo, currentAmmo + packSize);
+                if (newAmmo <= currentAmmo) continue;
+                weapon.Ammo = (short)Math.Min(short.MaxValue, newAmmo);
+                return true;
+            }
+            return false;
+        }
+
+        private static bool WeaponMatchesAmmoType(string weaponName, string ammoType)
+        {
+            var name = NormalizeWeaponName(weaponName);
+            switch (ammoType)
+            {
+                case "ammo:pistol": return name.Contains("PISTOL") || name.Contains("REVOLVER");
+                case "ammo:smg": return name.Contains("SMG") || name.Contains("MACHINEPISTOL") ||
+                    name.Contains("COMBATPDW") || name.Contains("TECPISTOL");
+                case "ammo:rifle": return name.Contains("RIFLE") || name.Contains("CARBINE");
+                case "ammo:mg": return name == "MG" || name.Contains("COMBATMG") ||
+                    name.Contains("GUSENBERG") || name.Contains("MINIGUN");
+                case "ammo:shotgun": return name.Contains("SHOTGUN") && name != "SAWEDOFFSHOTGUN";
+                case "ammo:beanbag": return name == "SAWEDOFFSHOTGUN";
+                case "ammo:taser": return name == "STUNGUN";
+                case "ammo:sniper": return name.Contains("SNIPER") || name.Contains("MARKSMAN") ||
+                    name.Contains("PRECISIONRIFLE");
+                case "ammo:grenade": return name.Contains("GRENADELAUNCHER") || name.Contains("EMP");
+                case "ammo:rocket": return name == "RPG" || name.Contains("HOMINGLAUNCHER") ||
+                    name.Contains("RAILGUN");
+                case "ammo:firework": return name == "FIREWORK";
+                case "ammo:flare": return name == "FLAREGUN";
+                default: return false;
+            }
+        }
+
         private static bool OnItemUseRequested(ItemStack item)
         {
             if (item == null || string.IsNullOrWhiteSpace(item.DefinitionId)) return false;
@@ -789,6 +846,7 @@ namespace AdvancedInventory.RphHost
                 var ped = Game.LocalPlayer.Character;
                 if (!ped.IsAlive) return false;
                 var id = item.DefinitionId.ToLowerInvariant();
+                if (id.StartsWith("ammo:", StringComparison.Ordinal)) return TryApplyAmmoPack(id);
                 if (id == "item:bodyarmor")
                 {
                     if (ped.Armor >= 100) return false;
