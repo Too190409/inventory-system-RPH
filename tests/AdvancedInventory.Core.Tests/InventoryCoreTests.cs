@@ -6,6 +6,9 @@ using AdvancedInventory.Core.Services;
 using AdvancedInventory.UI;
 using AdvancedInventory.UI.Input;
 using AdvancedInventory.UI.Layout;
+using System;
+using System.Collections.Generic;
+using System.IO;
 using Xunit;
 
 namespace AdvancedInventory.Core.Tests
