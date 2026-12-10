@@ -102,7 +102,7 @@ namespace AdvancedInventory.Core.Catalog
                         Id = id,
                         Label = label,
                         Description = string.Empty,
-                        Icon = "images/" + SafeFileName(id) + ".png",
+                        Icon = ResolveIconPath(id, weaponModel),
                         Category = category,
                         Weight = isWeapon ? 1.0 : 0.1,
                         StackLimit = isWeapon ? 1 : 50,
@@ -119,10 +119,37 @@ namespace AdvancedInventory.Core.Catalog
             return new ItemCatalog(map);
         }
 
+        private static string ResolveIconPath(string id, string weaponModel)
+        {
+            if (!string.IsNullOrWhiteSpace(weaponModel))
+                return "images/" + weaponModel + ".png";
+
+            switch ((id ?? string.Empty).ToLowerInvariant())
+            {
+                case "item:radio": return "images/radio.png";
+                case "item:carkey": return "images/carkey.png";
+                case "item:money": return "images/money.png";
+                case "item:bodyarmor": return "images/bodyarmor.png";
+                case "item:evidencebag": return "images/evidence_bag.png";
+                case "item:medkit": return "images/medikit.png";
+                case "item:bandage": return "images/bandage.png";
+                case "item:driver_license": return "images/driver_license.png";
+                case "item:smartphone": return "images/smartphone.png";
+                case "attachment:pistol_suppressor":
+                case "attachment:rifle_suppressor": return "images/at_suppressor.png";
+                case "attachment:pistol_flashlight":
+                case "attachment:rifle_flashlight": return "images/at_flashlight.png";
+                case "attachment:rifle_grip": return "images/at_grip.png";
+                case "attachment:scope_small": return "images/at_scope_small.png";
+                case "attachment:scope_medium": return "images/at_scope_medium.png";
+                case "attachment:scope_large": return "images/at_scope_large.png";
+                default: return "images/placeholder.png";
+            }
+        }
+
         private static string SafeFileName(string value)
         {
             foreach (var invalid in Path.GetInvalidFileNameChars()) value = value.Replace(invalid, '_');
             return value.Replace(':', '_').Replace('/', '_').Replace('\\', '_');
-        }
-    }
+        }    }
 }
