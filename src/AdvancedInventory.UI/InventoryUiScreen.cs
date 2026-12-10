@@ -50,8 +50,7 @@ namespace AdvancedInventory.UI
             renderer.DrawText(controller.SearchText.Length == 0 ? "SEARCH ITEMS" : controller.SearchText,
                 layout.SearchBounds.X, layout.SearchBounds.Y, 0.012f, Muted);
 
-            var visible = container.Items.Where(x => string.IsNullOrWhiteSpace(controller.SearchText) ||
-                (x.DefinitionId ?? string.Empty).IndexOf(controller.SearchText, StringComparison.OrdinalIgnoreCase) >= 0)
+            var visible = container.Items.Where(controller.IsItemVisible)
                 .Take(controller.VisibleSlots).ToList();
 
             for (var i = 0; i < layout.Slots.Count; i++)
