@@ -1,0 +1,11 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.dll
+*.pdb
+*.exe
+*.log
+# Local, proprietary game/RPH/LSPDFR/PR assemblies are not committed.
+local-sdk/
