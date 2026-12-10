@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using System.Linq;
 using System.Collections.Generic;
+using System.Text;
 using System.Windows.Forms;
 using Rage;
 using Rage.Attributes;
@@ -53,6 +54,8 @@ namespace AdvancedInventory.RphHost
         private static string _quickSlotSavePath;
         private static readonly Keys[] QuickSlotKeys = { Keys.F1, Keys.F2, Keys.F3, Keys.F4, Keys.F5 };
         private static readonly bool[] PreviousQuickSlotKeys = new bool[5];
+        private static readonly HashSet<Keys> PreviousTextKeys = new HashSet<Keys>();
+        private static bool _previousBackspace;
 
         public static void Main()
         {
@@ -229,7 +232,10 @@ namespace AdvancedInventory.RphHost
                     _input.MouseInteractionEnabled = _settings.MouseInteraction;
                     _input.MouseX = resolution.Width <= 0 ? 0 : (float)mouse.X / resolution.Width;
                     _input.MouseY = resolution.Height <= 0 ? 0 : (float)mouse.Y / resolution.Height;
-                    _input.TextInput = null;
+                    _input.TextInput = BuildTextInput(keyboard);
+                    var backspace = keyboard.IsDown(Keys.Back);
+                    _input.BackspacePressed = backspace && !_previousBackspace;
+                    _previousBackspace = backspace;
                     _controller.Update(_input, _player, _context, _transactions);
                     if (_settings.AutosaveSeconds > 0 && DateTime.UtcNow >= _nextAutosaveUtc)
                     {
@@ -538,6 +544,36 @@ namespace AdvancedInventory.RphHost
             {
                 Game.LogTrivial("[AdvancedInventory] Weapon synchronization failed: " + ex.Message);
             }
+        }
+
+        private static string BuildTextInput(KeyboardState keyboard)
+        {
+            var builder = new StringBuilder();
+            var currentKeys = new HashSet<Keys>(keyboard.PressedKeys);
+            foreach (var key in currentKeys)
+            {
+                if (PreviousTextKeys.Contains(key)) continue;
+                char value;
+                if (key >= Keys.A && key <= Keys.Z)
+                {
+                    value = (char)('a' + (key - Keys.A));
+                    if (keyboard.IsShiftDown) value = char.ToUpperInvariant(value);
+                    builder.Append(value);
+                }
+                else if (key >= Keys.D0 && key <= Keys.D9)
+                {
+                    value = (char)('0' + (key - Keys.D0));
+                    builder.Append(value);
+                }
+                else if (key == Keys.Space) builder.Append(' ');
+                else if (key == Keys.OemPeriod) builder.Append('.');
+                else if (key == Keys.OemMinus) builder.Append('-');
+                else if (key == Keys.Oemcomma) builder.Append(',');
+            }
+
+            PreviousTextKeys.Clear();
+            foreach (var key in currentKeys) PreviousTextKeys.Add(key);
+            return builder.ToString();
         }
 
         private static void ProcessQuickSlots(KeyboardState keyboard)
