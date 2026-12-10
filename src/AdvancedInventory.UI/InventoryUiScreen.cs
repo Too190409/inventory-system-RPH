@@ -30,7 +30,7 @@ namespace AdvancedInventory.UI
             DrawPanel(renderer, layout.Context, controller.ContextTitle ?? "STORAGE", context, controller, catalog, InventorySide.Context);
             if (!string.IsNullOrWhiteSpace(controller.StatusMessage))
                 renderer.DrawText(controller.StatusMessage, 0.055f, 0.875f, 0.014f, Muted);
-            if (input != null)
+            if (input != null && input.MouseInteractionEnabled)
             {
                 // Draw an in-game cursor so the UI does not depend on a Windows desktop cursor.
                 renderer.FillRectangle(new UiRect(input.MouseX, input.MouseY, 0.0035f, 0.018f), Text);
