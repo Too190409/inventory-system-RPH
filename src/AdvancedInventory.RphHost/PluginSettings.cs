@@ -119,7 +119,7 @@ namespace AdvancedInventory.RphHost
             result.PrAutoOpenVehicleSearch = GetBool(values, "PolicingRedefined", "autoOpenVehicleSearch", true);
             result.PrShowPedSearchItems = GetBool(values, "PolicingRedefined", "showPedSearchItems", true);
             result.PrShowVehicleSearchItems = GetBool(values, "PolicingRedefined", "showVehicleSearchItems", true);
-            result.PrAllowTakePedSearchItems = GetBool(values, "PolicingRedefined", "allowTakePedSearchItems", false);
+            result.PrAllowTakePedSearchItems = GetBool(values, "PolicingRedefined", "allowTakePedSearchItems", true);
             result.PrAllowTakeVehicleSearchItems = GetBool(values, "PolicingRedefined", "allowTakeVehicleSearchItems", false);
 
             if (result.MaxWeight <= 0) throw new FormatException("[Inventory] maxWeight must be greater than zero.");
