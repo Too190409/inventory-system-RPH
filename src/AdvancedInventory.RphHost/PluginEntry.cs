@@ -108,6 +108,7 @@ namespace AdvancedInventory.RphHost
             if (!_running || _controller == null || !_controller.IsOpen) return;
             try
             {
+                _renderer.BeginFrame(e.Graphics);
                 _screen.Draw(_renderer, _controller, _player, _context, _catalog, _input);
             }
             catch (Exception ex)
