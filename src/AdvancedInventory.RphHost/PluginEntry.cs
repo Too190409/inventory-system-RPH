@@ -473,45 +473,6 @@ namespace AdvancedInventory.RphHost
             return bool.TryParse(text, out result);
         }
 
-        private static void TryOpenNearbyArmory()
-        {
-            try
-            {
-                var position = Game.LocalPlayer.Character.Position;
-                ArmoryLocation nearest = null;
-                var nearestDistance = double.MaxValue;
-                foreach (var armory in _armories)
-                {
-                    var dx = position.X - armory.X;
-                    var dy = position.Y - armory.Y;
-                    var dz = position.Z - armory.Z;
-                    var distance = Math.Sqrt(dx * dx + dy * dy + dz * dz);
-                    if (distance <= armory.Radius && distance < nearestDistance)
-                    {
-                        nearest = armory;
-                        nearestDistance = distance;
-                    }
-                }
-
-                if (nearest == null)
-                {
-                    Game.LogTrivial("[AdvancedInventory] No configured armory is within interaction range.");
-                    return;
-                }
-
-                var safeId = SanitizeFilePart(nearest.Id);
-                var savePath = Path.Combine(_dataDirectory, "Saves", "Armories", safeId + ".json");
-                SwitchContextStorage(savePath, "armory-" + safeId, "Armory", nearest.Id,
-                    nearest.Name.ToUpperInvariant(), nearest.MaxWeight, nearest.MaxSlots);
-                _controller.Open();
-                Game.LogTrivial("[AdvancedInventory] Opened armory " + nearest.Name + ".");
-            }
-            catch (Exception ex)
-            {
-                Game.LogTrivial("[AdvancedInventory] Armory interaction failed: " + ex);
-            }
-        }
-
         private static void OnPrPedSearchEvent(Ped ped)
         {
             if (_settings == null || !_settings.PrAutoOpenPedSearch || ped == null) return;
