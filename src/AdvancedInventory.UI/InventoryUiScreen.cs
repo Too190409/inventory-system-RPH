@@ -28,6 +28,8 @@ namespace AdvancedInventory.UI
             renderer.FillRectangle(new UiRect(0, 0, 1, 1), Backdrop);
             DrawPanel(renderer, layout.Player, "PLAYER INVENTORY", player, controller, catalog, InventorySide.Player);
             DrawPanel(renderer, layout.Context, controller.ContextTitle ?? "STORAGE", context, controller, catalog, InventorySide.Context);
+            renderer.DrawText("SELECT ITEM  |  U: USE  |  DRAG: TRANSFER  |  ESC: CLOSE",
+                0.055f, 0.115f, 0.011f, Muted);
             if (!string.IsNullOrWhiteSpace(controller.StatusMessage))
                 renderer.DrawText(controller.StatusMessage, 0.055f, 0.875f, 0.014f, Muted);
             if (input != null && input.MouseInteractionEnabled)
