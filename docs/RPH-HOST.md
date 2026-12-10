@@ -4,7 +4,7 @@ The optional `AdvancedInventory.RphHost` project is the GTA V Legacy / RAGE Plug
 
 ## SDK inputs
 
-- `ragepluginhook.1.124.0.nupkg` is the committed RPH NuGet package. It contains `lib/net472/RagePluginHook.dll` and XML API documentation.
+- `SDK/RagePluginHookSDK.dll` and `SDK/RagePluginHookSDK.xml` are the committed RPH SDK reference and API documentation. The host references that SDK assembly directly.
 - `RAGENativeUI.dll` is referenced as a local assembly from the repository root.
 - The host targets .NET Framework 4.7.2 (`net472`), matching the RPH package asset.
 
@@ -19,7 +19,7 @@ dotnet restore AdvancedInventory.sln
 dotnet build AdvancedInventory.sln -c Release
 ```
 
-The RPH NuGet package is referenced by package ID/version. The committed `.nupkg` is retained as the SDK artifact in the repository. If the package feed is unavailable, configure the repository root as a local NuGet package source.
+The project uses the SDK DLL already present in the repository; it does not need to download the RPH NuGet package to compile.
 
 ## Current runtime scope
 
