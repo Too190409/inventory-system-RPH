@@ -303,13 +303,14 @@ namespace AdvancedInventory.RphHost
 
         private static void OnFrameRender(object sender, GraphicsEventArgs e)
         {
-            if (!_running || _controller == null || !_controller.IsOpen) return;
+            if (!_running || _controller == null) return;
             try
             {
                 _renderer.BeginFrame(e.Graphics);
-                _screen.Draw(_renderer, _controller, _player, _context, _catalog, _input);
-            if (_targetModeActive) DrawTargetOptions();
-            DrawArmoryPrompt();
+                if (_controller.IsOpen)
+                    _screen.Draw(_renderer, _controller, _player, _context, _catalog, _input);
+                if (_targetModeActive) DrawTargetOptions();
+                DrawArmoryPrompt();
             }
             catch (Exception ex) { Game.LogTrivial("[AdvancedInventory] Render error: " + ex.Message); }
         }
@@ -711,7 +712,7 @@ namespace AdvancedInventory.RphHost
             foreach (var candidate in pedCandidates)
             {
                 var target = candidate.Ped;
-                options.Add(new TargetOption("Search " + target.Model.Name + " (" + candidate.Distance.ToString("0.0") + "m)",
+                options.Add(new TargetOption("Search nearby person (" + candidate.Distance.ToString("0.0") + "m)",
                     () => { if (_settings.Mode == InventoryMode.PolicingRedefined) OpenPrPedSearch(target); else OpenPedSearch(target); }));
             }
 
@@ -1261,7 +1262,7 @@ namespace AdvancedInventory.RphHost
                 var down = keyboard.IsDown(QuickSlotKeys[i]);
                 if (down && !PreviousQuickSlotKeys[i])
                 {
-                    if (_controller.IsOpen && _controller.GetSelectedSide() == InventorySide.Player)
+                    if (_controller.IsOpen && !_controller.IsSearchFocused && _controller.GetSelectedSide() == InventorySide.Player)
                     {
                         var selectedId = _controller.GetSelectedInstanceId();
                         var selected = _player.Items.FirstOrDefault(x => x.InstanceId == selectedId);
@@ -1280,7 +1281,7 @@ namespace AdvancedInventory.RphHost
                             }
                         }
                     }
-                    else if (!_controller.IsOpen)
+                    else if (!_controller.IsOpen && !_targetModeActive)
                     {
                         UseQuickSlot(i);
                     }
