@@ -854,6 +854,7 @@ namespace AdvancedInventory.RphHost
             if (equipped != null && WeaponMatchesAttachment(equipped.Hash.ToString(), itemId))
             {
                 inventory.AddComponentToWeapon(equipped.Asset, componentName);
+                RecordWeaponComponent(equipped.Hash, componentName);
                 return true;
             }
 
@@ -862,9 +863,52 @@ namespace AdvancedInventory.RphHost
                 if (equipped != null && weapon.Hash == equipped.Hash) continue;
                 if (!WeaponMatchesAttachment(weapon.Hash.ToString(), itemId)) continue;
                 inventory.AddComponentToWeapon(weapon.Asset, componentName);
+                RecordWeaponComponent(weapon.Hash, componentName);
                 return true;
             }
             return false;
+        }
+
+        private static void RecordWeaponComponent(WeaponHash hash, string componentName)
+        {
+            ItemDefinition definition;
+            if (!TryGetWeaponDefinition(hash, out definition)) return;
+            var stack = _player.Items.FirstOrDefault(x =>
+                string.Equals(x.DefinitionId, definition.Id, StringComparison.OrdinalIgnoreCase));
+            if (stack == null)
+            {
+                var addResult = _transactions.Add(_player, definition.Id, 1);
+                if (!addResult.Succeeded) return;
+                stack = _player.Items.Last(x =>
+                    string.Equals(x.DefinitionId, definition.Id, StringComparison.OrdinalIgnoreCase));
+            }
+            if (stack.Metadata == null)
+                stack.Metadata = new System.Collections.Generic.Dictionary<string, string>(StringComparer.Ordinal);
+            string existing;
+            stack.Metadata.TryGetValue("components", out existing);
+            var components = (existing ?? string.Empty).Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries).ToList();
+            if (components.Contains(componentName, StringComparer.OrdinalIgnoreCase)) return;
+            components.Add(componentName);
+            stack.Metadata["components"] = string.Join("|", components);
+            _player.Revision++;
+        }
+
+        private static bool ApplyStoredWeaponComponents(PedInventory inventory, WeaponDescriptor weapon, ItemStack stack)
+        {
+            if (inventory == null || weapon == null || stack == null || stack.Metadata == null) return true;
+            string stored;
+            if (!stack.Metadata.TryGetValue("components", out stored) || string.IsNullOrWhiteSpace(stored)) return true;
+            try
+            {
+                foreach (var component in stored.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries))
+                    inventory.AddComponentToWeapon(weapon.Asset, component);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Game.LogTrivial("[AdvancedInventory] Could not restore weapon attachment: " + ex.Message);
+                return false;
+            }
         }
 
         private static bool WeaponMatchesAttachment(string weaponName, string attachmentId)
@@ -1082,7 +1126,11 @@ namespace AdvancedInventory.RphHost
                 if (transfer.SourceSide == InventorySide.Context && transfer.DestinationSide == InventorySide.Player)
                 {
                     if (playerInventory.Weapons.Contains(hash)) return false;
-                    return playerInventory.GiveNewWeapon(hash, ammo, false) != null;
+                    var addedWeapon = playerInventory.GiveNewWeapon(hash, ammo, false);
+                    if (addedWeapon == null) return false;
+                    if (ApplyStoredWeaponComponents(playerInventory, addedWeapon, transfer.Item)) return true;
+                    playerInventory.Weapons.Remove(hash);
+                    return false;
                 }
                 return false;
             }
