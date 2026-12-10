@@ -31,6 +31,9 @@ namespace AdvancedInventory.RphHost
         public bool StandaloneArmory { get; private set; }
         public Keys VehicleStorageKey { get; private set; }
         public Keys ArmoryInteractKey { get; private set; }
+        public bool StandaloneThirdEye { get; private set; }
+        public Keys ThirdEyeInteractKey { get; private set; }
+        public double ThirdEyeRange { get; private set; }
 
         // PR-only preferences. These do not load PR assemblies by themselves.
         public bool PrEnabled { get; private set; }
@@ -60,6 +63,9 @@ namespace AdvancedInventory.RphHost
             StandaloneArmory = true;
             VehicleStorageKey = Keys.F7;
             ArmoryInteractKey = Keys.F6;
+            StandaloneThirdEye = true;
+            ThirdEyeInteractKey = Keys.E;
+            ThirdEyeRange = 2.5;
             PrEnabled = true;
             PrAutoOpenPedSearch = true;
             PrAutoOpenVehicleSearch = true;
@@ -101,6 +107,9 @@ namespace AdvancedInventory.RphHost
             result.StandaloneArmory = GetBool(values, "Standalone", "enableArmory", true);
             result.VehicleStorageKey = GetKey(values, "Standalone", "vehicleStorageKey", Keys.F7);
             result.ArmoryInteractKey = GetKey(values, "Standalone", "armoryInteractKey", Keys.F6);
+            result.StandaloneThirdEye = GetBool(values, "Standalone", "enableThirdEye", true);
+            result.ThirdEyeInteractKey = GetKey(values, "Standalone", "thirdEyeInteractKey", Keys.E);
+            result.ThirdEyeRange = GetDouble(values, "Standalone", "thirdEyeRange", 2.5);
 
             result.PrEnabled = GetBool(values, "PolicingRedefined", "enabled", true);
             result.PrAutoOpenPedSearch = GetBool(values, "PolicingRedefined", "autoOpenPedSearch", true);
@@ -114,6 +123,7 @@ namespace AdvancedInventory.RphHost
             if (result.MaxSlots < 1) throw new FormatException("[Inventory] maxSlots must be at least 1.");
             if (result.AutosaveSeconds < 0) throw new FormatException("[Inventory] autosaveSeconds cannot be negative.");
             if (result.UiScale <= 0 || result.UiScale > 3) throw new FormatException("[UI] scale must be between 0 and 3.");
+            if (result.ThirdEyeRange < 1 || result.ThirdEyeRange > 10) throw new FormatException("[Standalone] thirdEyeRange must be between 1 and 10 meters.");
             return result;
         }
 
