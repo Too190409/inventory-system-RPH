@@ -34,6 +34,7 @@ namespace AdvancedInventory.RphHost
         private static bool _previousClick;
         private static bool _previousVehicleStorage;
         private static bool _previousArmoryKey;
+        private static bool _previousUseItem;
         private static List<ArmoryLocation> _armories = new List<ArmoryLocation>();
         private static string _dataDirectory;
         private static string _gameDirectory;
@@ -129,6 +130,7 @@ namespace AdvancedInventory.RphHost
                 _nextAutosaveUtc = DateTime.UtcNow.AddSeconds(_settings.AutosaveSeconds);
                 _controller = new InventoryUiController(20, 5);
                 _controller.TransferCommitted = OnInventoryTransferCommitted;
+                _controller.ItemUseRequested = OnItemUseRequested;
                 _screen = new InventoryUiScreen();
                 _input = new InventoryUiInput();
                 _renderer = new RageInventoryRenderer();
@@ -202,6 +204,10 @@ namespace AdvancedInventory.RphHost
                         TryOpenNearbyArmory();
                     }
                     _previousArmoryKey = armoryPressed;
+
+                    var useItem = keyboard.IsDown(_settings.UseItemKey);
+                    _input.UsePressed = useItem && !_previousUseItem;
+                    _previousUseItem = useItem;
 
                     var toggle = keyboard.IsDown(_settings.InventoryKey);
                     var close = keyboard.IsDown(_settings.CancelKey);
@@ -522,6 +528,37 @@ namespace AdvancedInventory.RphHost
             catch (Exception ex)
             {
                 Game.LogTrivial("[AdvancedInventory] Weapon synchronization failed: " + ex.Message);
+            }
+        }
+
+        private static bool OnItemUseRequested(ItemStack item)
+        {
+            if (item == null || string.IsNullOrWhiteSpace(item.DefinitionId)) return false;
+            try
+            {
+                var ped = Game.LocalPlayer.Character;
+                var id = item.DefinitionId.ToLowerInvariant();
+                if (id == "item:bodyarmor")
+                {
+                    if (ped.Armor >= 100) return false;
+                    ped.Armor = 100;
+                    return true;
+                }
+
+                int healing = 0;
+                if (id == "item:medkit") healing = 50;
+                else if (id == "item:largemedicalpack") healing = 100;
+                else if (id.StartsWith("food:", StringComparison.Ordinal)) healing = 10;
+                else if (id == "drink:water" || id == "drink:coffee") healing = 5;
+
+                if (healing <= 0 || ped.Health >= ped.MaxHealth) return false;
+                ped.Health = Math.Min(ped.MaxHealth, ped.Health + healing);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Game.LogTrivial("[AdvancedInventory] Item use failed: " + ex.Message);
+                return false;
             }
         }
 
