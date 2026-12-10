@@ -33,7 +33,7 @@ The `[PolicingRedefined]` section is below the `PR MODE ONLY` divider. Do not se
 - Press the configured `armoryInteractKey` (default `F6`) within an armory's configured radius.
 - Basic item use: food, water/coffee, medkits/large medical packs, body armor, compatible ammo packs, and common pistol/rifle suppressors, flashlights, grips, and scopes. Default use key is `U`.
 - Five persistent quick slots: select a player item and press `F1`–`F5` while inventory is open to assign; press the assigned key while inventory is closed to use it. Current quick-slot actions are limited to supported consumables/ammo.
-- Two-panel inventory UI with item search, click-to-transfer, drag-and-drop, and mouse interaction settings.
+- Two-panel inventory UI with item search, click-to-transfer, drag-and-drop, mouse interaction toggle, configurable dark/light theme, and bounded UI scaling.
 
 ## Not implemented yet
 
