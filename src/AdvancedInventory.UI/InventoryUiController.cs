@@ -35,6 +35,7 @@ namespace AdvancedInventory.UI
         public bool IsOpen { get; private set; }
         public string ContextTitle { get; set; } = "STORAGE";
         public string SearchText { get { return _search; } }
+        public bool IsSearchFocused { get { return _searchFocused; } }
         public string StatusMessage { get; private set; }
         public Func<InventoryTransferEventArgs, bool> TransferCommitted { get; set; }
         public Func<ItemStack, bool> ItemUseRequested { get; set; }
