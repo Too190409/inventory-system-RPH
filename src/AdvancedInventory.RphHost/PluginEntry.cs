@@ -31,6 +31,7 @@ namespace AdvancedInventory.RphHost
         private static bool _previousToggle;
         private static bool _previousClose;
         private static bool _previousClick;
+        private static bool _previousVehicleStorage;
         private static string _dataDirectory;
         private static string _gameDirectory;
         private static PluginSettings _settings;
@@ -181,6 +182,14 @@ namespace AdvancedInventory.RphHost
                         Game.DisableControlAction(0, GameControl.WeaponWheelPrev, true);
                     }
 
+                    var vehicleStoragePressed = keyboard.IsDown(_settings.VehicleStorageKey);
+                    if (_settings.Mode == InventoryMode.Standalone && _settings.StandaloneVehicleStorage &&
+                        vehicleStoragePressed && !_previousVehicleStorage)
+                    {
+                        OpenVehicleOrLocalStorage();
+                    }
+                    _previousVehicleStorage = vehicleStoragePressed;
+
                     var toggle = keyboard.IsDown(_settings.InventoryKey);
                     var close = keyboard.IsDown(_settings.CancelKey);
                     var click = _settings.MouseInteraction && mouse.IsLeftButtonDown;
@@ -217,6 +226,84 @@ namespace AdvancedInventory.RphHost
                 _screen.Draw(_renderer, _controller, _player, _context, _catalog, _input);
             }
             catch (Exception ex) { Game.LogTrivial("[AdvancedInventory] Render error: " + ex.Message); }
+        }
+
+        private static void OpenVehicleOrLocalStorage()
+        {
+            try
+            {
+                var vehicle = Game.LocalPlayer.Character.CurrentVehicle;
+                if (vehicle == null)
+                {
+                    SwitchContextStorage(
+                        Path.Combine(_dataDirectory, "Saves", "storage.json"),
+                        "context-local", "Storage", "local-storage", "LOCAL STORAGE", 100, 40);
+                    _controller.Open();
+                    return;
+                }
+
+                var plate = (vehicle.LicensePlate ?? string.Empty).Trim();
+                if (plate.Length == 0)
+                {
+                    Game.LogTrivial("[AdvancedInventory] Vehicle storage requires a non-empty license plate.");
+                    return;
+                }
+
+                var modelHash = vehicle.Model.Hash.ToString("X8", System.Globalization.CultureInfo.InvariantCulture);
+                var safePlate = SanitizeFilePart(plate);
+                var vehicleId = modelHash + "_" + safePlate;
+                var savePath = Path.Combine(_dataDirectory, "Saves", "Vehicles", vehicleId + ".json");
+                SwitchContextStorage(savePath, "vehicle-" + vehicleId, "Vehicle", plate,
+                    "VEHICLE STORAGE - " + plate, 80, 60);
+                _controller.Open();
+                Game.LogTrivial("[AdvancedInventory] Opened persistent storage for vehicle " + plate + ".");
+            }
+            catch (Exception ex)
+            {
+                Game.LogTrivial("[AdvancedInventory] Could not open storage: " + ex);
+            }
+        }
+
+        private static void SwitchContextStorage(string savePath, string containerId, string kind,
+            string ownerId, string title, double maxWeight, int maxSlots)
+        {
+            if (string.Equals(_contextSavePath, savePath, StringComparison.OrdinalIgnoreCase))
+            {
+                _controller.ContextTitle = title;
+                return;
+            }
+
+            SavePlayerInventory(true);
+            var loaded = _inventoryStore.Load(savePath);
+            if (loaded == null)
+            {
+                loaded = new InventoryContainer
+                {
+                    ContainerId = containerId, Kind = kind, OwnerId = ownerId,
+                    MaxWeight = maxWeight, MaxSlots = maxSlots
+                };
+            }
+            else
+            {
+                loaded.MaxWeight = maxWeight;
+                loaded.MaxSlots = maxSlots;
+            }
+
+            _context = loaded;
+            _contextSavePath = savePath;
+            _lastSavedContextRevision = _context.Revision;
+            _controller.ContextTitle = title;
+        }
+
+        private static string SanitizeFilePart(string value)
+        {
+            var chars = (value ?? string.Empty).ToCharArray();
+            for (var i = 0; i < chars.Length; i++)
+            {
+                if (!char.IsLetterOrDigit(chars[i]) && chars[i] != '-' && chars[i] != '_')
+                    chars[i] = '_';
+            }
+            return new string(chars);
         }
 
         private static void ImportCurrentPlayerWeapons()
