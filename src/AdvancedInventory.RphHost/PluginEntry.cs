@@ -71,7 +71,14 @@ namespace AdvancedInventory.RphHost
                     var keyboard = Game.GetKeyboardState();
                     var mouse = Game.GetMouseState();
                     var resolution = Game.Resolution;
-                    // Replace GTA weapon-wheel control with the inventory. Disable it every game tick.\n                    Game.DisableControlAction(0, GameControl.SelectWeapon, true);\n                    Game.DisableControlAction(0, GameControl.WeaponWheelUpDown, true);\n                    Game.DisableControlAction(0, GameControl.WeaponWheelLeftRight, true);\n                    Game.DisableControlAction(0, GameControl.WeaponWheelNext, true);\n                    Game.DisableControlAction(0, GameControl.WeaponWheelPrev, true);\n\n                    var toggle = keyboard.IsDown(Keys.Tab);
+                    // Replace GTA weapon-wheel control with the inventory. Disable it every game tick.
+                    Game.DisableControlAction(0, GameControl.SelectWeapon, true);
+                    Game.DisableControlAction(0, GameControl.WeaponWheelUpDown, true);
+                    Game.DisableControlAction(0, GameControl.WeaponWheelLeftRight, true);
+                    Game.DisableControlAction(0, GameControl.WeaponWheelNext, true);
+                    Game.DisableControlAction(0, GameControl.WeaponWheelPrev, true);
+
+                    var toggle = keyboard.IsDown(Keys.Tab);
                     var close = keyboard.IsDown(Keys.Escape);
                     var click = mouse.IsLeftButtonDown;
 
