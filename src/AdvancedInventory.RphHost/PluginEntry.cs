@@ -111,7 +111,7 @@ namespace AdvancedInventory.RphHost
 
                 _catalog = ItemCatalog.FromIni(File.ReadAllText(catalogPath));
                 _armories = LoadArmories(Path.Combine(_dataDirectory, "Armory.ini"));
-                SpawnArmoryNpcs();
+                if (_settings.Mode == InventoryMode.Standalone) SpawnArmoryNpcs();
                 Game.LogTrivial("[AdvancedInventory] Loaded " + _armories.Count + " configured armory location(s).");
                 _transactions = new InventoryTransactionService(_catalog);
                 _playerSavePath = Path.Combine(_dataDirectory, "Saves", "player.json");
@@ -258,6 +258,7 @@ namespace AdvancedInventory.RphHost
                         _settings.StandaloneThirdEye && rightAlt && !_controller.IsOpen;
                     if (_targetModeActive) UpdateTargetOptions();
 
+                    ProcessPendingPrSearches();
                     ProcessArmoryPrompt(keyboard);
                     ProcessQuickSlots(keyboard);
 
@@ -537,7 +538,7 @@ namespace AdvancedInventory.RphHost
             var occupiedVehicle = player.CurrentVehicle;
             if (occupiedVehicle != null)
             {
-                OpenVehicleStorage(occupiedVehicle, false);
+                OpenVehicleStorage(occupiedVehicle, false, false);
                 return;
             }
 
@@ -554,7 +555,7 @@ namespace AdvancedInventory.RphHost
                 }
             }
 
-            if (nearest != null) OpenVehicleStorage(nearest, true);
+            if (nearest != null) OpenVehicleStorage(nearest, true, false);
             else
             {
                 SwitchContextStorage(Path.Combine(_dataDirectory, "Saves", "storage.json"),
@@ -1051,7 +1052,7 @@ namespace AdvancedInventory.RphHost
             }
         }
 
-        private static void OpenVehicleStorage(Vehicle vehicle, bool trunk)
+        private static void OpenVehicleStorage(Vehicle vehicle, bool trunk, bool openUi = true)
         {
             try
             {
@@ -1072,8 +1073,8 @@ namespace AdvancedInventory.RphHost
                 SwitchContextStorage(savePath, "vehicle-" + vehicleId + "-" + compartment,
                     trunk ? "VehicleTrunk" : "VehicleGlovebox", plate, title,
                     trunk ? 80 : 25, trunk ? 60 : 20);
-                _controller.Open();
-                Game.LogTrivial("[AdvancedInventory] Opened persistent " + compartment + " storage for vehicle " + plate + ".");
+                if (openUi) _controller.Open();
+                Game.LogTrivial("[AdvancedInventory] Prepared persistent " + compartment + " storage for vehicle " + plate + ".");
             }
             catch (Exception ex)
             {
