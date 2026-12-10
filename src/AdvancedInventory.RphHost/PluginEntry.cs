@@ -55,6 +55,10 @@ namespace AdvancedInventory.RphHost
         private static long _lastSavedRevision = -1;
         private static DateTime _nextAutosaveUtc;
         private static JsonQuickSlotStore _quickSlotStore;
+        private static JsonEvidenceStore _evidenceStore;
+        private static List<EvidenceRecord> _evidenceRecords = new List<EvidenceRecord>();
+        private static string _evidenceSavePath;
+        private static bool _previousEvidenceKey;
         private static QuickSlotBindings _quickSlots;
         private static string _quickSlotSavePath;
         private static readonly Keys[] QuickSlotKeys = { Keys.F1, Keys.F2, Keys.F3, Keys.F4, Keys.F5 };
@@ -106,6 +110,9 @@ namespace AdvancedInventory.RphHost
                 _playerSavePath = Path.Combine(_dataDirectory, "Saves", "player.json");
                 _inventoryStore = new JsonInventoryStore();
                 _quickSlotStore = new JsonQuickSlotStore();
+                _evidenceStore = new JsonEvidenceStore();
+                _evidenceSavePath = Path.Combine(_dataDirectory, "Saves", "Evidence", "records.json");
+                _evidenceRecords = SafeLoadEvidence(_evidenceSavePath);
                 _quickSlotSavePath = Path.Combine(_dataDirectory, "Saves", "quickslots.json");
                 _quickSlots = SafeLoadQuickSlots(_quickSlotSavePath);
                 _player = SafeLoadContainer(_playerSavePath, "player");
@@ -159,6 +166,7 @@ namespace AdvancedInventory.RphHost
                 };
                 _controller.TransferCommitted = OnInventoryTransferCommitted;
                 _controller.ItemUseRequested = OnItemUseRequested;
+                _controller.EvidenceRequested = OnEvidenceRequested;
                 _screen = new InventoryUiScreen();
                 _input = new InventoryUiInput();
                 _renderer = new RageInventoryRenderer();
@@ -243,6 +251,10 @@ namespace AdvancedInventory.RphHost
                     _previousArmoryKey = armoryPressed;
 
                     ProcessQuickSlots(keyboard);
+                    var evidenceKey = keyboard.IsDown(_settings.EvidenceKey);
+                    _input.BagEvidencePressed = evidenceKey && !_previousEvidenceKey && !_controller.IsSearchFocused;
+                    _previousEvidenceKey = evidenceKey;
+
                     var useItem = keyboard.IsDown(_settings.UseItemKey);
                     _input.UsePressed = useItem && !_previousUseItem && !_controller.IsSearchFocused;
                     _previousUseItem = useItem;
@@ -1164,6 +1176,80 @@ namespace AdvancedInventory.RphHost
                 Game.LogTrivial("[AdvancedInventory] Could not load " + label + " save; starting an empty container. The invalid save was preserved/quarantined: " + ex.Message);
                 return null;
             }
+        }
+
+        private static List<EvidenceRecord> SafeLoadEvidence(string path)
+        {
+            try { return _evidenceStore.Load(path); }
+            catch (Exception ex)
+            {
+                Game.LogTrivial("[AdvancedInventory] Evidence records could not be loaded: " + ex.Message);
+                return new List<EvidenceRecord>();
+            }
+        }
+
+        private static bool OnEvidenceRequested(InventorySide side, ItemStack item)
+        {
+            if (side != InventorySide.Context || item == null || _context == null ||
+                !string.Equals(_context.Kind, "PedSearch", StringComparison.OrdinalIgnoreCase) ||
+                _targetPed == null || !_targetPed.IsValid()) return false;
+
+            var evidenceBag = _player.Items.FirstOrDefault(x =>
+                string.Equals(x.DefinitionId, "item:evidencebag", StringComparison.OrdinalIgnoreCase));
+            if (evidenceBag == null || evidenceBag.Quantity < 1) return false;
+
+            ItemDefinition definition;
+            if (!_catalog.TryGet(item.DefinitionId, out definition) ||
+                string.IsNullOrWhiteSpace(definition.WeaponModel)) return false;
+
+            var model = definition.WeaponModel.StartsWith("WEAPON_", StringComparison.OrdinalIgnoreCase)
+                ? definition.WeaponModel.Substring("WEAPON_".Length) : definition.WeaponModel;
+            WeaponHash hash;
+            if (!TryParseWeaponHash(model, out hash)) return false;
+
+            var suspectInventory = _targetPed.Inventory;
+            if (!suspectInventory.Weapons.Remove(hash)) return false;
+
+            var position = _targetPed.Position;
+            var record = new EvidenceRecord
+            {
+                EvidenceId = Guid.NewGuid().ToString("N"),
+                ItemDefinitionId = item.DefinitionId,
+                Metadata = item.Metadata == null
+                    ? new Dictionary<string, string>(StringComparer.Ordinal)
+                    : new Dictionary<string, string>(item.Metadata, StringComparer.Ordinal),
+                SourceType = "PedSearch",
+                SourceId = _targetPed.Handle.ToString(),
+                CapturedUtc = DateTime.UtcNow,
+                X = position.X,
+                Y = position.Y,
+                Z = position.Z
+            };
+
+            _evidenceRecords.Add(record);
+            try
+            {
+                _evidenceStore.Save(_evidenceSavePath, _evidenceRecords);
+            }
+            catch (Exception ex)
+            {
+                _evidenceRecords.Remove(record);
+                try
+                {
+                    var restored = suspectInventory.GiveNewWeapon(hash, GetStackAmmo(item), false);
+                    if (restored != null) ApplyStoredWeaponComponents(suspectInventory, restored, item);
+                }
+                catch { }
+                Game.LogTrivial("[AdvancedInventory] Evidence save failed; suspect weapon was restored when possible: " + ex.Message);
+                return false;
+            }
+
+            evidenceBag.Quantity--;
+            if (evidenceBag.Quantity <= 0) _player.Items.Remove(evidenceBag);
+            _player.Revision++;
+            SavePlayerInventory(false);
+            Game.LogTrivial("[AdvancedInventory] Evidence record created: " + record.EvidenceId);
+            return true;
         }
 
         private static QuickSlotBindings SafeLoadQuickSlots(string path)
