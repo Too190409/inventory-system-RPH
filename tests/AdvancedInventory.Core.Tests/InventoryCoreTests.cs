@@ -239,6 +239,36 @@ namespace AdvancedInventory.Core.Tests
         }
 
         [Fact]
+        public void UiUsesRightClickForEvidenceBaggingWithoutAnExtraKey()
+        {
+            var player = new InventoryContainer { MaxWeight = 20, MaxSlots = 20 };
+            var search = new InventoryContainer { MaxWeight = 20, MaxSlots = 20, Kind = "PedSearch" };
+            search.Items.Add(new ItemStack("weapon:pistol", 1));
+            var ui = new InventoryUiController();
+            var called = false;
+            ui.EvidenceRequested = (side, item) =>
+            {
+                called = side == InventorySide.Context && item.DefinitionId == "weapon:pistol";
+                return called;
+            };
+            var layout = InventoryUiLayout.Create(16f / 9f, 20, 5);
+            var slot = layout.Context.Slots[0].Bounds;
+
+            ui.Update(new InventoryUiInput { TogglePressed = true }, player, search, null);
+            ui.Update(new InventoryUiInput
+            {
+                LeftClickPressed = true,
+                MouseX = slot.X + slot.Width / 2,
+                MouseY = slot.Y + slot.Height / 2
+            }, player, search, null);
+            ui.Update(new InventoryUiInput { RightClickPressed = true }, player, search, null);
+
+            Assert.True(called);
+            Assert.Empty(search.Items);
+            Assert.Equal("Evidence bagged.", ui.StatusMessage);
+        }
+
+        [Fact]
         public void UiSupportsDragAndDropBetweenPanels()
         {
             var player = new InventoryContainer { MaxWeight = 20, MaxSlots = 20 };
