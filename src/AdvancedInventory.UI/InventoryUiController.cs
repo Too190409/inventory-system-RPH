@@ -31,6 +31,8 @@ namespace AdvancedInventory.UI
         private bool _searchFocused;
         private string _selectedInstanceId;
         private InventorySide _selectedSide;
+        private string _lastClickedInstanceId;
+        private DateTime _lastSelectedClickUtc;
 
         public bool IsOpen { get; private set; }
         public string ContextTitle { get; set; } = "STORAGE";
@@ -51,7 +53,7 @@ namespace AdvancedInventory.UI
 
         public void Open() { IsOpen = true; StatusMessage = null; }
         public void Notify(string message) { StatusMessage = message; }
-        public void Close() { IsOpen = false; _selectedInstanceId = null; _search = string.Empty; _searchFocused = false; }
+        public void Close() { IsOpen = false; _selectedInstanceId = null; _lastClickedInstanceId = null; _lastSelectedClickUtc = DateTime.MinValue; _search = string.Empty; _searchFocused = false; }
         public void Toggle() { if (IsOpen) Close(); else Open(); }
 
         public void Update(InventoryUiInput input, InventoryContainer player, InventoryContainer context,
@@ -137,6 +139,8 @@ namespace AdvancedInventory.UI
                 {
                     _selectedInstanceId = stack.InstanceId;
                     _selectedSide = clickedSide;
+                    _lastClickedInstanceId = stack.InstanceId;
+                    _lastSelectedClickUtc = DateTime.UtcNow;
                     StatusMessage = "Selected " + stack.DefinitionId + " x" + stack.Quantity;
                 }
                 return;
@@ -146,18 +150,29 @@ namespace AdvancedInventory.UI
             {
                 if (stack != null && stack.InstanceId == _selectedInstanceId && clickedSide == InventorySide.Player)
                 {
-                    if (ItemUseRequested != null && ItemUseRequested(stack.Clone()))
+                    var isDoubleClick = _lastClickedInstanceId == stack.InstanceId &&
+                        DateTime.UtcNow - _lastSelectedClickUtc <= TimeSpan.FromMilliseconds(500);
+                    _lastClickedInstanceId = stack.InstanceId;
+                    _lastSelectedClickUtc = DateTime.UtcNow;
+                    if (isDoubleClick)
                     {
-                        stack.Quantity--;
-                        if (stack.Quantity <= 0) clicked.Items.Remove(stack);
-                        clicked.Revision++;
-                        _selectedInstanceId = null;
-                        StatusMessage = "Item used: " + stack.DefinitionId;
+                        if (ItemUseRequested != null && ItemUseRequested(stack.Clone()))
+                        {
+                            stack.Quantity--;
+                            if (stack.Quantity <= 0) clicked.Items.Remove(stack);
+                            clicked.Revision++;
+                            _selectedInstanceId = null;
+                            _lastClickedInstanceId = null;
+                            StatusMessage = "Item used: " + stack.DefinitionId;
+                        }
+                        else StatusMessage = "This item cannot be used here.";
                     }
-                    else StatusMessage = "This item cannot be used here.";
+                    else StatusMessage = "Selected " + stack.DefinitionId + " x" + stack.Quantity;
                     return;
                 }
                 _selectedInstanceId = stack == null ? null : stack.InstanceId;
+                _lastClickedInstanceId = stack == null ? null : stack.InstanceId;
+                _lastSelectedClickUtc = stack == null ? DateTime.MinValue : DateTime.UtcNow;
                 StatusMessage = stack == null ? null : "Selected " + stack.DefinitionId + " x" + stack.Quantity;
                 return;
             }
