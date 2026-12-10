@@ -59,7 +59,7 @@ namespace AdvancedInventory.RphHost
             DarkTheme = true;
             MouseInteraction = true;
             StandaloneVehicleStorage = true;
-            StandaloneGroundItems = true;
+            StandaloneGroundItems = false;
             StandaloneArmory = true;
             VehicleStorageKey = Keys.F7;
             ArmoryInteractKey = Keys.F6;
@@ -103,7 +103,7 @@ namespace AdvancedInventory.RphHost
             result.MouseInteraction = GetBool(values, "UI", "mouseInteraction", true);
 
             result.StandaloneVehicleStorage = GetBool(values, "Standalone", "enableVehicleStorage", true);
-            result.StandaloneGroundItems = GetBool(values, "Standalone", "enableGroundItems", true);
+            result.StandaloneGroundItems = GetBool(values, "Standalone", "enableGroundItems", false);
             result.StandaloneArmory = GetBool(values, "Standalone", "enableArmory", true);
             result.VehicleStorageKey = GetKey(values, "Standalone", "vehicleStorageKey", Keys.F7);
             result.ArmoryInteractKey = GetKey(values, "Standalone", "armoryInteractKey", Keys.F6);
