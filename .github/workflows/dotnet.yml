@@ -51,6 +51,7 @@ jobs:
           Copy-Item "RAGENativeUI.dll" (Join-Path $stage "RAGENativeUI.dll")
           Copy-Item "Package/settings.ini" (Join-Path $data "settings.ini")
           Copy-Item "Package/Armory.ini" (Join-Path $data "Armory.ini")
+          Copy-Item "Package/StartingInventory.ini" (Join-Path $data "StartingInventory.ini")
           Copy-Item "Package/images/README.txt" (Join-Path $data "images/README.txt")
 
           @"
@@ -62,6 +63,7 @@ jobs:
           |       |-- settings.ini
           |       |-- items.ini
           |       |-- Armory.ini
+          |       |-- StartingInventory.ini
           |       |-- images/
           |       |-- AdvancedInventory.Core.dll
           |       |-- AdvancedInventory.UI.dll
