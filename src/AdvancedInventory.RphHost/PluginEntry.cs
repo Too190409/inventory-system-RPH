@@ -893,8 +893,9 @@ namespace AdvancedInventory.RphHost
         private static bool TryGetWeaponDefinition(WeaponHash hash, out ItemDefinition definition)
         {
             var normalized = NormalizeWeaponName(hash.ToString());
-            foreach (var candidate in _catalog.Items)
+            foreach (var entry in _catalog.Items)
             {
+                var candidate = entry.Value;
                 if (string.IsNullOrWhiteSpace(candidate.WeaponModel)) continue;
                 var model = candidate.WeaponModel;
                 if (model.StartsWith("WEAPON_", StringComparison.OrdinalIgnoreCase))
