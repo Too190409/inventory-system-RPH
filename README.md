@@ -9,7 +9,7 @@ This is **not** a FiveM resource. It does not use FiveM Lua, ox_lib, ox_target, 
 
 ## Current status
 
-**Milestone 3 — core and UI logic build/test successfully in GitHub Actions.** The repository includes item catalog validation, inventory transactions, JSON persistence, a two-panel inventory UI layout/controller, mouse hit-testing, search focus, bidirectional transfer tests, and automated CI. The concrete RPH overlay/input host is not yet complete; this is not yet a playable plugin and no DLL is claimed.
+**Milestone 3 — core and UI logic were confirmed building/testing successfully in GitHub Actions; additional regression hardening is committed and awaiting a fresh run.** The repository includes item catalog validation, inventory transactions, JSON persistence, a two-panel inventory UI layout/controller, mouse hit-testing, search focus, bidirectional transfer tests, and automated CI. The concrete RPH overlay/input host is not yet complete; this is not yet a playable plugin and no DLL is claimed.
 
 ## Read first
 
