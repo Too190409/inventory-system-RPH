@@ -514,7 +514,7 @@ namespace AdvancedInventory.RphHost
 
             if (ped != null && ped.IsValid())
             {
-                OpenPrPedSearch(ped);
+                if (_prAdapter.HasPedBeenPatDown(ped)) OpenPrPedSearch(ped);
                 return;
             }
             if (vehicle == null) return;
