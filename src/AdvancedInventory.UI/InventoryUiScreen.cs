@@ -18,10 +18,6 @@ namespace AdvancedInventory.UI
         private static readonly UiColor Accent = new UiColor(62, 170, 145, 255);
         private static readonly UiColor Text = new UiColor(235, 241, 247, 255);
         private static readonly UiColor Muted = new UiColor(155, 170, 185, 255);
-        private readonly int _columns;
-
-        public InventoryUiScreen(int columns = 5) { _columns = Math.Max(1, columns); }
-
         public void Draw(IInventoryUiRenderer renderer, InventoryUiController controller,
             InventoryContainer player, InventoryContainer context, ItemCatalog catalog, InventoryUiInput input)
         {
