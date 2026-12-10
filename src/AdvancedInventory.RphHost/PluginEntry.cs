@@ -7,6 +7,7 @@ using Rage.Attributes;
 using AdvancedInventory.Core.Catalog;
 using AdvancedInventory.Core.Domain;
 using AdvancedInventory.Core.Services;
+using AdvancedInventory.Core.Persistence;
 using AdvancedInventory.UI;
 using AdvancedInventory.UI.Input;
 
@@ -32,6 +33,10 @@ namespace AdvancedInventory.RphHost
         private static string _dataDirectory;
         private static string _gameDirectory;
         private static PluginSettings _settings;
+        private static JsonInventoryStore _inventoryStore;
+        private static string _playerSavePath;
+        private static long _lastSavedRevision = -1;
+        private static DateTime _nextAutosaveUtc;
 
         public static void Main()
         {
@@ -72,7 +77,26 @@ namespace AdvancedInventory.RphHost
 
                 _catalog = ItemCatalog.FromIni(File.ReadAllText(catalogPath));
                 _transactions = new InventoryTransactionService(_catalog);
-                _player = new InventoryContainer { ContainerId = "player-local", Kind = "Player", OwnerId = "local-player", MaxWeight = _settings.MaxWeight, MaxSlots = _settings.MaxSlots };
+                _playerSavePath = Path.Combine(_dataDirectory, "Saves", "player.json");
+                _inventoryStore = new JsonInventoryStore();
+                _player = _inventoryStore.Load(_playerSavePath);
+                if (_player == null)
+                {
+                    _player = new InventoryContainer
+                    {
+                        ContainerId = "player-local", Kind = "Player", OwnerId = "local-player",
+                        MaxWeight = _settings.MaxWeight, MaxSlots = _settings.MaxSlots
+                    };
+                    Game.LogTrivial("[AdvancedInventory] Created a new player inventory save.");
+                }
+                else
+                {
+                    _player.MaxWeight = _settings.MaxWeight;
+                    _player.MaxSlots = _settings.MaxSlots;
+                    Game.LogTrivial("[AdvancedInventory] Player inventory save loaded (" + _player.Items.Count + " stacks).");
+                }
+                _lastSavedRevision = _player.Revision;
+                _nextAutosaveUtc = DateTime.UtcNow.AddSeconds(_settings.AutosaveSeconds);
                 _context = new InventoryContainer { ContainerId = "context-local", Kind = "Storage", OwnerId = "local-storage", MaxWeight = 100, MaxSlots = 40 };
                 _controller = new InventoryUiController(20, 5);
                 _screen = new InventoryUiScreen();
@@ -133,6 +157,11 @@ namespace AdvancedInventory.RphHost
                     _input.MouseY = resolution.Height <= 0 ? 0 : (float)mouse.Y / resolution.Height;
                     _input.TextInput = null;
                     _controller.Update(_input, _player, _context, _transactions);
+                    if (_settings.AutosaveSeconds > 0 && DateTime.UtcNow >= _nextAutosaveUtc)
+                    {
+                        SavePlayerInventory(false);
+                        _nextAutosaveUtc = DateTime.UtcNow.AddSeconds(_settings.AutosaveSeconds);
+                    }
                     _previousToggle = toggle;
                     _previousClose = close;
                     _previousClick = click;
@@ -153,9 +182,26 @@ namespace AdvancedInventory.RphHost
             catch (Exception ex) { Game.LogTrivial("[AdvancedInventory] Render error: " + ex.Message); }
         }
 
+        private static void SavePlayerInventory(bool force)
+        {
+            if (_inventoryStore == null || _player == null || string.IsNullOrEmpty(_playerSavePath)) return;
+            if (!force && _player.Revision == _lastSavedRevision) return;
+            try
+            {
+                _inventoryStore.Save(_playerSavePath, _player);
+                _lastSavedRevision = _player.Revision;
+                Game.LogTrivial("[AdvancedInventory] Player inventory saved.");
+            }
+            catch (Exception ex)
+            {
+                Game.LogTrivial("[AdvancedInventory] Player inventory save failed: " + ex);
+            }
+        }
+
         public static void OnUnload(bool isTerminating)
         {
             _running = false;
+            try { SavePlayerInventory(true); } catch { }
             try { Game.FrameRender -= OnFrameRender; } catch { }
             Game.LogTrivial("[AdvancedInventory] RPH host unloaded.");
         }
