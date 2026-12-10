@@ -16,7 +16,7 @@ namespace AdvancedInventory.UI
             if (renderer == null || controller == null || !controller.IsOpen) return;
             if (player == null || context == null || catalog == null) return;
 
-            var scale = input == null || input.UiScale <= 0 ? 1f : input.UiScale;
+            var scale = input == null || input.UiScale <= 0 ? 1f : Math.Max(0.6f, Math.Min(1.1f, input.UiScale));
             var dark = input == null || input.DarkTheme;
             var backdrop = dark ? new UiColor(7, 10, 15, 225) : new UiColor(18, 26, 34, 155);
             var panel = dark ? new UiColor(17, 23, 32, 245) : new UiColor(239, 244, 249, 248);
