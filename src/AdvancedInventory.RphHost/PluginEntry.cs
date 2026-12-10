@@ -815,7 +815,10 @@ namespace AdvancedInventory.RphHost
 
         private static string NormalizeWeaponName(string value)
         {
-            return new string((value ?? string.Empty).Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+            var normalized = new string((value ?? string.Empty).Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+            if (normalized == "KNUCKLE") return "KNUCKLEDUSTER";
+            if (normalized == "SAWNOFFSHOTGUN") return "SAWEDOFFSHOTGUN";
+            return normalized;
         }
 
         private static bool TryGetWeaponDefinition(WeaponHash hash, out ItemDefinition definition)
