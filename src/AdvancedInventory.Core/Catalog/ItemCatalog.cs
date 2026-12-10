@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Newtonsoft.Json;
 using AdvancedInventory.Core.Domain;
+
 namespace AdvancedInventory.Core.Catalog
 {
     public sealed class ItemCatalogDocument
@@ -44,6 +46,74 @@ namespace AdvancedInventory.Core.Catalog
                 map.Add(item.Id, item);
             }
             return new ItemCatalog(map);
+        }
+
+        // INI catalog format: [Category] followed by stable-id = display name.
+        // Optional future-compatible keys can be added without changing item IDs.
+        public static ItemCatalog FromIni(string ini)
+        {
+            if (string.IsNullOrWhiteSpace(ini)) throw new ArgumentException("Item catalog INI is empty.", nameof(ini));
+            var map = new Dictionary<string, ItemDefinition>(StringComparer.OrdinalIgnoreCase);
+            var category = "Miscellaneous";
+            using (var reader = new StringReader(ini))
+            {
+                string line;
+                var lineNumber = 0;
+                while ((line = reader.ReadLine()) != null)
+                {
+                    lineNumber++;
+                    var value = line.Trim();
+                    if (value.Length == 0 || value.StartsWith(";") || value.StartsWith("#")) continue;
+                    if (value.StartsWith("[") && value.EndsWith("]"))
+                    {
+                        category = value.Substring(1, value.Length - 2).Trim();
+                        if (category.Length == 0) category = "Miscellaneous";
+                        continue;
+                    }
+
+                    var separator = value.IndexOf('=');
+                    if (separator <= 0)
+                        throw new FormatException("Invalid item catalog entry at line " + lineNumber + ".");
+
+                    var id = value.Substring(0, separator).Trim();
+                    var label = value.Substring(separator + 1).Trim();
+                    if (id.Length == 0 || label.Length == 0)
+                        throw new FormatException("Item ID and display name are required at line " + lineNumber + ".");
+                    if (map.ContainsKey(id))
+                        throw new FormatException("Duplicate item ID at line " + lineNumber + ": " + id);
+
+                    var prefixSeparator = id.IndexOf(':');
+                    var prefix = prefixSeparator > 0 ? id.Substring(0, prefixSeparator).ToLowerInvariant() : string.Empty;
+                    var weaponModel = prefix == "weapon" && prefixSeparator >= 0
+                        ? id.Substring(prefixSeparator + 1).ToUpperInvariant()
+                        : null;
+                    var isWeapon = prefix == "weapon";
+                    var definition = new ItemDefinition
+                    {
+                        Id = id,
+                        Label = label,
+                        Description = string.Empty,
+                        Icon = "image/" + SafeFileName(id) + ".png",
+                        Category = category,
+                        Weight = isWeapon ? 1.0 : 0.1,
+                        StackLimit = isWeapon ? 1 : 50,
+                        Usable = true,
+                        Equippable = isWeapon,
+                        WeaponModel = weaponModel
+                    };
+                    definition.Validate();
+                    map.Add(id, definition);
+                }
+            }
+
+            if (map.Count == 0) throw new InvalidOperationException("Item catalog contains no entries.");
+            return new ItemCatalog(map);
+        }
+
+        private static string SafeFileName(string value)
+        {
+            foreach (var invalid in Path.GetInvalidFileNameChars()) value = value.Replace(invalid, '_');
+            return value.Replace(':', '_').Replace('/', '_').Replace('\\\\', '_');
         }
     }
 }
