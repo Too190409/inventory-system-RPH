@@ -77,6 +77,21 @@ namespace AdvancedInventory.UI
                 StatusMessage = "Evidence bagging failed. Select a searchable item and carry an evidence bag.";
             }
 
+            if (input.RightClickPressed && _selectedInstanceId != null && _selectedSide == InventorySide.Context &&
+                EvidenceRequested != null)
+            {
+                var evidenceItem = context.Items.FirstOrDefault(x => x.InstanceId == _selectedInstanceId);
+                if (evidenceItem != null && EvidenceRequested(InventorySide.Context, evidenceItem.Clone()))
+                {
+                    context.Items.Remove(evidenceItem);
+                    context.Revision++;
+                    _selectedInstanceId = null;
+                    StatusMessage = "Evidence bagged.";
+                    return;
+                }
+                StatusMessage = "Evidence bagging failed. Carry an evidence bag and select a supported weapon.";
+            }
+
             if (input.UsePressed && _selectedInstanceId != null && _selectedSide == InventorySide.Player)
             {
                 var selectedItem = player.Items.FirstOrDefault(x => x.InstanceId == _selectedInstanceId);
@@ -159,6 +174,19 @@ namespace AdvancedInventory.UI
 
             if (_selectedSide == clickedSide)
             {
+                if (stack != null && stack.InstanceId == _selectedInstanceId && clickedSide == InventorySide.Player)
+                {
+                    if (ItemUseRequested != null && ItemUseRequested(stack.Clone()))
+                    {
+                        stack.Quantity--;
+                        if (stack.Quantity <= 0) clicked.Items.Remove(stack);
+                        clicked.Revision++;
+                        _selectedInstanceId = null;
+                        StatusMessage = "Item used: " + stack.DefinitionId;
+                    }
+                    else StatusMessage = "This item cannot be used here.";
+                    return;
+                }
                 _selectedInstanceId = stack == null ? null : stack.InstanceId;
                 StatusMessage = stack == null ? null : "Selected " + stack.DefinitionId + " x" + stack.Quantity;
                 return;
