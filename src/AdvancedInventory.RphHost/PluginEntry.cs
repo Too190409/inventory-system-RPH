@@ -37,6 +37,12 @@ namespace AdvancedInventory.RphHost
         private static bool _previousArmoryKey;
         private static bool _previousThirdEyeInteract;
         private static Ped _targetPed;
+        private static Vehicle _targetVehicle;
+        private static PrModeAdapter _prAdapter;
+        private static readonly object PendingPrSearchGate = new object();
+        private static Ped _pendingPrPed;
+        private static Vehicle _pendingPrVehicle;
+        private static readonly Dictionary<string, object> PrSearchItemsByInstanceId = new Dictionary<string, object>(StringComparer.Ordinal);
         private static InventoryContainer _suspendedContext;
         private static string _suspendedContextSavePath;
         private static string _suspendedContextTitle;
@@ -91,10 +97,7 @@ namespace AdvancedInventory.RphHost
                         return;
                     }
 
-                    // Never show a misleading empty/fabricated PR inventory while the adapter is unavailable.
-                    Game.LogTrivial("[AdvancedInventory] PR mode is not available in this build. Install/use Standalone mode until the PR adapter is implemented and verified.");
-                    return;
-                }
+                 }
 
                 var catalogPath = Path.Combine(_dataDirectory, "items.ini");
                 if (!File.Exists(catalogPath))
@@ -170,6 +173,20 @@ namespace AdvancedInventory.RphHost
                 _screen = new InventoryUiScreen();
                 _input = new InventoryUiInput();
                 _renderer = new RageInventoryRenderer();
+                if (_settings.Mode == InventoryMode.PolicingRedefined)
+                {
+                    try
+                    {
+                        _prAdapter = PrModeAdapter.Create(_gameDirectory, OnPrPedSearchEvent,
+                            OnPrVehicleSearchEvent, Game.LogTrivial);
+                        Game.LogTrivial("[AdvancedInventory] Policing Redefined adapter initialized. PR search transfers are limited to documented weapon/firearm APIs.");
+                    }
+                    catch (Exception ex)
+                    {
+                        Game.LogTrivial("[AdvancedInventory] Could not initialize Policing Redefined adapter: " + ex);
+                        return;
+                    }
+                }
                 SavePlayerInventory(true);
 
                 Game.FrameRender += OnFrameRender;
