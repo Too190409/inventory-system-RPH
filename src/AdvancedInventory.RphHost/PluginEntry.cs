@@ -160,7 +160,13 @@ namespace AdvancedInventory.RphHost
                 _controller.SearchMatcher = (stack, query) =>
                 {
                     ItemDefinition definition;
+                    string metadataValue;
                     if ((stack.DefinitionId ?? string.Empty).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
+                        return true;
+                    if (stack.Metadata != null &&
+                        (stack.Metadata.TryGetValue("displayName", out metadataValue) && metadataValue.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                         stack.Metadata.TryGetValue("location", out metadataValue) && metadataValue.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                         stack.Metadata.TryGetValue("prType", out metadataValue) && metadataValue.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0))
                         return true;
                     return _catalog.TryGet(stack.DefinitionId, out definition) &&
                         ((definition.Label ?? string.Empty).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
@@ -1309,6 +1315,10 @@ namespace AdvancedInventory.RphHost
         private static bool OnInventoryTransferCommitted(InventoryTransferEventArgs transfer)
         {
             if (transfer == null || transfer.Item == null) return false;
+            if (_context != null && string.Equals(_context.Kind, "PrPedSearch", StringComparison.OrdinalIgnoreCase))
+                return TryTransferPrPedItem(transfer);
+            if (_context != null && string.Equals(_context.Kind, "PrVehicleSearch", StringComparison.OrdinalIgnoreCase))
+                return false;
             ItemDefinition definition;
             if (!_catalog.TryGet(transfer.Item.DefinitionId, out definition)) return false;
             if (string.IsNullOrWhiteSpace(definition.WeaponModel)) return true;
