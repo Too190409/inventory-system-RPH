@@ -3,7 +3,7 @@
     <TargetFramework>net472</TargetFramework>
     <LangVersion>7.3</LangVersion>
     <Nullable>disable</Nullable>
-    <AssemblyName>AdvancedInventory.RphHost</AssemblyName>
+    <AssemblyName>advancedinventory</AssemblyName>
     <RootNamespace>AdvancedInventory.RphHost</RootNamespace>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
@@ -21,10 +21,7 @@
     <Reference Include="System.Windows.Forms" />
     <Reference Include="RAGENativeUI">
       <HintPath>../../RAGENativeUI.dll</HintPath>
-      <Private>true</Private>
+      <Private>false</Private>
     </Reference>
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="../../Data/items.json" Link="Data/items.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
