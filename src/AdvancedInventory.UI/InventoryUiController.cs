@@ -98,8 +98,8 @@ namespace AdvancedInventory.UI
                 return;
             }
 
-            var source = _selectedSide == InventorySide.Player ? other : clicked;
-            var destination = _selectedSide == InventorySide.Player ? clicked : other;
+            var source = other;
+            var destination = clicked;
             var selected = source.Items.FirstOrDefault(x => x.InstanceId == _selectedInstanceId);
             if (selected == null)
             {
