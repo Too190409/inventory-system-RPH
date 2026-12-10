@@ -36,35 +36,35 @@ namespace AdvancedInventory.UI.Layout
         public InventoryPanelLayout Player { get; private set; }
         public InventoryPanelLayout Context { get; private set; }
 
-        public static InventoryUiLayout Create(float aspectRatio, int visibleSlots, int columns)
+        public static InventoryUiLayout Create(float aspectRatio, int visibleSlots, int columns, float scale = 1f)
         {
-            if (aspectRatio <= 0 || visibleSlots < 1 || columns < 1)
+            if (aspectRatio <= 0 || visibleSlots < 1 || columns < 1 || scale <= 0 || scale > 3)
                 throw new ArgumentOutOfRangeException("Invalid UI layout dimensions.");
 
             var rows = (int)Math.Ceiling((double)visibleSlots / columns);
-            const float panelY = 0.17f;
-            const float panelHeight = 0.68f;
-            const float panelWidth = 0.425f;
-            const float panelGap = 0.025f;
-            const float leftX = 0.055f;
-            const float innerPad = 0.018f;
-            const float headerHeight = 0.105f;
-            const float footerHeight = 0.075f;
-            const float gridTopGap = 0.012f;
-            const float gridBottomGap = 0.012f;
-            const float slotGapX = 0.009f;
-            const float slotGapY = 0.012f;
+            var panelY = (1f - 0.68f * scale) / 2f;
+            var panelHeight = 0.68f * scale;
+            var panelWidth = 0.425f * scale;
+            var panelGap = 0.025f * scale;
+            var leftX = (1f - (panelWidth * 2f + panelGap)) / 2f;
+            var innerPad = 0.018f * scale;
+            var headerHeight = 0.105f * scale;
+            var footerHeight = 0.075f * scale;
+            var gridTopGap = 0.012f * scale;
+            var gridBottomGap = 0.012f * scale;
+            var slotGapX = 0.009f * scale;
+            var slotGapY = 0.012f * scale;
 
             var player = BuildPanel(leftX, panelY, panelWidth, panelHeight, visibleSlots, columns, rows,
-                innerPad, headerHeight, footerHeight, gridTopGap, gridBottomGap, slotGapX, slotGapY);
+                innerPad, headerHeight, footerHeight, gridTopGap, gridBottomGap, slotGapX, slotGapY, scale);
             var context = BuildPanel(leftX + panelWidth + panelGap, panelY, panelWidth, panelHeight, visibleSlots, columns, rows,
-                innerPad, headerHeight, footerHeight, gridTopGap, gridBottomGap, slotGapX, slotGapY);
+                innerPad, headerHeight, footerHeight, gridTopGap, gridBottomGap, slotGapX, slotGapY, scale);
             return new InventoryUiLayout { Player = player, Context = context };
         }
 
         private static InventoryPanelLayout BuildPanel(float x, float y, float width, float height,
             int visibleSlots, int columns, int rows, float pad, float header, float footer,
-            float topGap, float bottomGap, float gapX, float gapY)
+            float topGap, float bottomGap, float gapX, float gapY, float scale)
         {
             var contentWidth = width - pad * 2;
             var slotWidth = (contentWidth - gapX * (columns - 1)) / columns;
@@ -84,8 +84,8 @@ namespace AdvancedInventory.UI.Layout
 
             return new InventoryPanelLayout(
                 new UiRect(x, y, width, height),
-                new UiRect(x + pad, y + 0.055f, contentWidth, 0.035f),
-                new UiRect(x + pad, y + height - footer + 0.015f, contentWidth, 0.018f),
+                new UiRect(x + pad, y + 0.055f * scale, contentWidth, 0.035f * scale),
+                new UiRect(x + pad, y + height - footer + 0.015f * scale, contentWidth, 0.018f * scale),
                 slots);
         }
     }
