@@ -294,6 +294,7 @@ namespace AdvancedInventory.RphHost
 
             var sections = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
             string currentId = null;
+            var generalEnabled = true;
             foreach (var raw in File.ReadAllLines(path))
             {
                 var line = raw.Trim();
@@ -311,11 +312,19 @@ namespace AdvancedInventory.RphHost
                     }
                     continue;
                 }
-                if (currentId == null) continue;
                 var separator = line.IndexOf('=');
+                if (currentId == null)
+                {
+                    if (separator > 0 && string.Equals(line.Substring(0, separator).Trim(), "enabled", StringComparison.OrdinalIgnoreCase) &&
+                        line.Substring(separator + 1).Trim().Equals("false", StringComparison.OrdinalIgnoreCase))
+                        generalEnabled = false;
+                    continue;
+                }
                 if (separator <= 0) throw new FormatException("Invalid Armory.ini entry: " + line);
                 sections[currentId][line.Substring(0, separator).Trim()] = line.Substring(separator + 1).Trim();
             }
+
+            if (!generalEnabled) return result;
 
             foreach (var section in sections)
             {
@@ -330,14 +339,19 @@ namespace AdvancedInventory.RphHost
                     !TryGetDouble(values, "y", double.NaN, out y) ||
                     !TryGetDouble(values, "z", double.NaN, out z) ||
                     double.IsNaN(x) || double.IsNaN(y) || double.IsNaN(z))
-                    throw new FormatException("Armory " + section.Key + " requires valid x, y and z coordinates.");
+                {
+                    Game.LogTrivial("[AdvancedInventory] Skipping armory " + section.Key + ": valid x, y and z coordinates are required.");
+                    continue;
+                }
                 if (!TryGetDouble(values, "heading", 0, out heading) ||
                     !TryGetDouble(values, "radius", 2.0, out radius) ||
                     !TryGetDouble(values, "maxWeight", 300.0, out maxWeight) ||
-                    !TryGetInt(values, "maxSlots", 80, out maxSlots))
-                    throw new FormatException("Invalid numeric setting for armory " + section.Key);
-                if (radius <= 0 || maxWeight <= 0 || maxSlots < 1)
-                    throw new FormatException("Armory " + section.Key + " has invalid capacity or radius.");
+                    !TryGetInt(values, "maxSlots", 80, out maxSlots) ||
+                    radius <= 0 || maxWeight <= 0 || maxSlots < 1)
+                {
+                    Game.LogTrivial("[AdvancedInventory] Skipping armory " + section.Key + ": invalid numeric settings.");
+                    continue;
+                }
 
                 string name;
                 values.TryGetValue("name", out name);
