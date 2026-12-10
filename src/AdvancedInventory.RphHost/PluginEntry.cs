@@ -35,6 +35,8 @@ namespace AdvancedInventory.RphHost
         private static PluginSettings _settings;
         private static JsonInventoryStore _inventoryStore;
         private static string _playerSavePath;
+        private static string _contextSavePath;
+        private static long _lastSavedContextRevision = -1;
         private static long _lastSavedRevision = -1;
         private static DateTime _nextAutosaveUtc;
 
@@ -96,8 +98,24 @@ namespace AdvancedInventory.RphHost
                     Game.LogTrivial("[AdvancedInventory] Player inventory save loaded (" + _player.Items.Count + " stacks).");
                 }
                 _lastSavedRevision = _player.Revision;
+                _contextSavePath = Path.Combine(_dataDirectory, "Saves", "storage.json");
+                _context = _inventoryStore.Load(_contextSavePath);
+                if (_context == null)
+                {
+                    _context = new InventoryContainer
+                    {
+                        ContainerId = "context-local", Kind = "Storage", OwnerId = "local-storage",
+                        MaxWeight = 100, MaxSlots = 40
+                    };
+                }
+                else
+                {
+                    _context.MaxWeight = 100;
+                    _context.MaxSlots = 40;
+                    Game.LogTrivial("[AdvancedInventory] Local storage save loaded (" + _context.Items.Count + " stacks).");
+                }
+                _lastSavedContextRevision = _context.Revision;
                 _nextAutosaveUtc = DateTime.UtcNow.AddSeconds(_settings.AutosaveSeconds);
-                _context = new InventoryContainer { ContainerId = "context-local", Kind = "Storage", OwnerId = "local-storage", MaxWeight = 100, MaxSlots = 40 };
                 _controller = new InventoryUiController(20, 5);
                 _screen = new InventoryUiScreen();
                 _input = new InventoryUiInput();
@@ -184,17 +202,28 @@ namespace AdvancedInventory.RphHost
 
         private static void SavePlayerInventory(bool force)
         {
-            if (_inventoryStore == null || _player == null || string.IsNullOrEmpty(_playerSavePath)) return;
-            if (!force && _player.Revision == _lastSavedRevision) return;
-            try
+            if (_inventoryStore == null) return;
+            if (_player != null && !string.IsNullOrEmpty(_playerSavePath) &&
+                (force || _player.Revision != _lastSavedRevision))
             {
-                _inventoryStore.Save(_playerSavePath, _player);
-                _lastSavedRevision = _player.Revision;
-                Game.LogTrivial("[AdvancedInventory] Player inventory saved.");
+                try
+                {
+                    _inventoryStore.Save(_playerSavePath, _player);
+                    _lastSavedRevision = _player.Revision;
+                    Game.LogTrivial("[AdvancedInventory] Player inventory saved.");
+                }
+                catch (Exception ex) { Game.LogTrivial("[AdvancedInventory] Player inventory save failed: " + ex); }
             }
-            catch (Exception ex)
+            if (_context != null && !string.IsNullOrEmpty(_contextSavePath) &&
+                (force || _context.Revision != _lastSavedContextRevision))
             {
-                Game.LogTrivial("[AdvancedInventory] Player inventory save failed: " + ex);
+                try
+                {
+                    _inventoryStore.Save(_contextSavePath, _context);
+                    _lastSavedContextRevision = _context.Revision;
+                    Game.LogTrivial("[AdvancedInventory] Local storage saved.");
+                }
+                catch (Exception ex) { Game.LogTrivial("[AdvancedInventory] Local storage save failed: " + ex); }
             }
         }
 
