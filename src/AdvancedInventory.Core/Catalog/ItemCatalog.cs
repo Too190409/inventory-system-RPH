@@ -93,7 +93,7 @@ namespace AdvancedInventory.Core.Catalog
                         Id = id,
                         Label = label,
                         Description = string.Empty,
-                        Icon = "image/" + SafeFileName(id) + ".png",
+                        Icon = "images/" + SafeFileName(id) + ".png",
                         Category = category,
                         Weight = isWeapon ? 1.0 : 0.1,
                         StackLimit = isWeapon ? 1 : 50,
