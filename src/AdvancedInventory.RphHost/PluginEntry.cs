@@ -37,6 +37,8 @@ namespace AdvancedInventory.RphHost
         private static string _playerSavePath;
         private static string _contextSavePath;
         private static long _lastSavedContextRevision = -1;
+        private static bool _newPlayerSave;
+        private static bool _initialWeaponImportComplete;
         private static long _lastSavedRevision = -1;
         private static DateTime _nextAutosaveUtc;
 
@@ -84,6 +86,7 @@ namespace AdvancedInventory.RphHost
                 _player = _inventoryStore.Load(_playerSavePath);
                 if (_player == null)
                 {
+                    _newPlayerSave = true;
                     _player = new InventoryContainer
                     {
                         ContainerId = "player-local", Kind = "Player", OwnerId = "local-player",
@@ -117,6 +120,7 @@ namespace AdvancedInventory.RphHost
                 _lastSavedContextRevision = _context.Revision;
                 _nextAutosaveUtc = DateTime.UtcNow.AddSeconds(_settings.AutosaveSeconds);
                 _controller = new InventoryUiController(20, 5);
+                _controller.TransferCommitted = OnInventoryTransferCommitted;
                 _screen = new InventoryUiScreen();
                 _input = new InventoryUiInput();
                 _renderer = new RageInventoryRenderer();
@@ -153,6 +157,11 @@ namespace AdvancedInventory.RphHost
             {
                 try
                 {
+                    if (_newPlayerSave && !_initialWeaponImportComplete)
+                    {
+                        ImportCurrentPlayerWeapons();
+                        if (_initialWeaponImportComplete) SavePlayerInventory(true);
+                    }
                     var keyboard = Game.GetKeyboardState();
                     var mouse = Game.GetMouseState();
                     var resolution = Game.Resolution;
@@ -198,6 +207,79 @@ namespace AdvancedInventory.RphHost
                 _screen.Draw(_renderer, _controller, _player, _context, _catalog, _input);
             }
             catch (Exception ex) { Game.LogTrivial("[AdvancedInventory] Render error: " + ex.Message); }
+        }
+
+        private static void ImportCurrentPlayerWeapons()
+        {
+            try
+            {
+                var weapons = Game.LocalPlayer.Character.Inventory.Weapons;
+                foreach (var weapon in weapons)
+                {
+                    var model = "WEAPON_" + weapon.Hash.ToString().ToUpperInvariant();
+                    var definitionId = "weapon:" + model;
+                    ItemDefinition definition;
+                    if (!_catalog.TryGet(definitionId, out definition)) continue;
+                    if (_player.Items.Any(x => string.Equals(x.DefinitionId, definitionId, StringComparison.OrdinalIgnoreCase))) continue;
+
+                    var result = _transactions.Add(_player, definitionId, 1);
+                    if (!result.Succeeded) continue;
+                    var stack = _player.Items.Last(x => string.Equals(x.DefinitionId, definitionId, StringComparison.OrdinalIgnoreCase));
+                    stack.Metadata["ammo"] = Math.Max(0, weapon.Ammo).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    stack.Metadata["loadedAmmo"] = Math.Max(0, weapon.LoadedAmmo).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                }
+                Game.LogTrivial("[AdvancedInventory] Imported supported weapons from the current player loadout.");
+                _initialWeaponImportComplete = true;
+            }
+            catch (Exception ex)
+            {
+                Game.LogTrivial("[AdvancedInventory] Initial weapon import will be retried: " + ex.Message);
+                _initialWeaponImportComplete = false;
+            }
+        }
+
+        private static bool OnInventoryTransferCommitted(InventoryTransferEventArgs transfer)
+        {
+            if (transfer == null || transfer.Item == null) return false;
+            ItemDefinition definition;
+            if (!_catalog.TryGet(transfer.Item.DefinitionId, out definition)) return false;
+            if (string.IsNullOrWhiteSpace(definition.WeaponModel)) return true;
+
+            var model = definition.WeaponModel;
+            if (model.StartsWith("WEAPON_", StringComparison.OrdinalIgnoreCase))
+                model = model.Substring("WEAPON_".Length);
+            WeaponHash hash;
+            if (!Enum.TryParse<WeaponHash>(model, true, out hash))
+            {
+                Game.LogTrivial("[AdvancedInventory] Unsupported weapon model for GTA transfer: " + definition.WeaponModel);
+                return false;
+            }
+
+            try
+            {
+                var inventory = Game.LocalPlayer.Character.Inventory;
+                if (transfer.SourceSide == InventorySide.Player && transfer.DestinationSide == InventorySide.Context)
+                    return inventory.Weapons.Remove(hash);
+
+                if (transfer.SourceSide == InventorySide.Context && transfer.DestinationSide == InventorySide.Player)
+                {
+                    if (inventory.Weapons.Contains(hash)) return false;
+                    short ammo = 0;
+                    string ammoText;
+                    if (transfer.Item.Metadata != null && transfer.Item.Metadata.TryGetValue("ammo", out ammoText))
+                    {
+                        int parsed;
+                        if (int.TryParse(ammoText, out parsed)) ammo = (short)Math.Max(0, Math.Min(short.MaxValue, parsed));
+                    }
+                    return inventory.GiveNewWeapon(hash, ammo, false) != null;
+                }
+                return false;
+            }
+            catch (Exception ex)
+            {
+                Game.LogTrivial("[AdvancedInventory] GTA weapon transfer failed: " + ex.Message);
+                return false;
+            }
         }
 
         private static void SavePlayerInventory(bool force)
