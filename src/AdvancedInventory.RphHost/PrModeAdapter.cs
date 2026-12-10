@@ -60,7 +60,7 @@ namespace AdvancedInventory.RphHost
             }));
             adapter.Subscribe(types, "OnVehicleStopped", (Action<Vehicle>)(vehicle =>
             {
-                if (adapter.HasVehicleBeenSearched(vehicle)) vehicleSearchRequested(vehicle);
+                vehicleSearchRequested(vehicle);
             }));
             return adapter;
         }
