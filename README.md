@@ -5,7 +5,7 @@ An original C# inventory plugin for **GTA V Legacy + RAGE Plugin Hook**. This is
 Only two modes are supported:
 
 - `Standalone` — does not require LSPDFR or Policing Redefined.
-- `PolicingRedefined` — reserved for the verified PR adapter. It currently fails safely at startup because that adapter is not connected yet.
+- `PolicingRedefined` — optional integration through reflection with Policing Redefined's documented search APIs. Standalone remains independent of PR assemblies.
 
 Immersive Inventory files committed in this repository are reference-only. They are not runtime dependencies and are never copied into the release package.
 
@@ -18,7 +18,7 @@ mode=Standalone
 ; Standalone or PolicingRedefined
 ```
 
-The `[PolicingRedefined]` section is below the `PR MODE ONLY` divider. Do not select PR mode until the adapter is implemented.
+The `[PolicingRedefined]` section is below the `PR MODE ONLY` divider. PR search entries are read through its documented API; ped firearm/weapon transfers use documented remove/give methods. Generic and vehicle search entries remain read-only.
 
 ## Item catalog
 
