@@ -12,8 +12,6 @@ namespace AdvancedInventory.UI.Input
         public float UiScale { get; set; } = 1f;
         public bool RightClickPressed { get; set; }
         public bool BackspacePressed { get; set; }
-        public bool UsePressed { get; set; }
-        public bool BagEvidencePressed { get; set; }
         public string TextInput { get; set; }
         public float MouseX { get; set; }
         public float MouseY { get; set; }
