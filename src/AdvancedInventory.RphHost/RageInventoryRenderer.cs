@@ -24,7 +24,7 @@ namespace AdvancedInventory.RphHost
 
         public void FillRectangle(UiRect rect, UiColor color)
         {
-            Graphics.DrawRectangle(ToPixels(rect), ToColor(color));
+            Rage.Graphics.DrawRectangle(ToPixels(rect), ToColor(color));
         }
 
         public void DrawRectangle(UiRect rect, UiColor color, float thickness)
@@ -40,7 +40,7 @@ namespace AdvancedInventory.RphHost
         public void DrawText(string text, float x, float y, float size, UiColor color)
         {
             var resolution = Game.Resolution;
-            Graphics.DrawText(text ?? string.Empty, "Arial", size * resolution.Height,
+            Rage.Graphics.DrawText(text ?? string.Empty, "Arial", size * resolution.Height,
                 new PointF(x * resolution.Width, y * resolution.Height), ToColor(color));
         }
     }
