@@ -37,7 +37,7 @@ The `[PolicingRedefined]` section is below the `PR MODE ONLY` divider. Do not se
 
 ## Not implemented yet
 
-Ground-item drops/pickups, separate door/seat compartments, advanced weapon-component management, magazine swapping, general-purpose item animations/actions, evidence review/processing, and the full PR adapter are still pending. Basic suspect-weapon evidence bagging and persistent records are implemented. The current suspect search is weapon-only, and vehicle storage currently covers trunk and glovebox only.
+Ground-item drops/pickups, separate door/seat compartments, advanced weapon-component management, magazine swapping, general-purpose item animations/actions, and evidence review/processing are still pending. PR mode now reads documented ped/vehicle search items and events; taking PR ped firearms/weapons uses the documented PR API, while PR vehicle items and generic/drug entries remain read-only. Basic standalone suspect-weapon evidence bagging and persistent records are implemented. Vehicle storage currently covers trunk and glovebox only.
 
 The code has passed CI build/test/package checks on intermediate commits, but the latest changes must pass CI and the plugin still requires in-game verification. No fully playable release is claimed until those checks and in-game tests are complete.
 
