@@ -14,6 +14,7 @@ namespace AdvancedInventory.UI
         private readonly int _visibleSlots;
         private readonly int _columns;
         private string _search = string.Empty;
+        private bool _searchFocused;
         private string _selectedInstanceId;
         private InventorySide _selectedSide;
 
@@ -41,14 +42,22 @@ namespace AdvancedInventory.UI
             if (!IsOpen) return;
             if (input.ClosePressed) { Close(); return; }
 
-            if (input.BackspacePressed && _search.Length > 0)
+            if (_searchFocused && input.BackspacePressed && _search.Length > 0)
                 _search = _search.Substring(0, _search.Length - 1);
-            if (!string.IsNullOrEmpty(input.TextInput))
+            if (_searchFocused && !string.IsNullOrEmpty(input.TextInput))
                 _search += new string(input.TextInput.Where(c => !char.IsControl(c)).ToArray());
 
             if (input.LeftClickPressed)
             {
                 var layout = InventoryUiLayout.Create(16f / 9f, _visibleSlots, _columns);
+                if (layout.Player.SearchBounds.Contains(input.MouseX, input.MouseY) ||
+                    layout.Context.SearchBounds.Contains(input.MouseX, input.MouseY))
+                {
+                    _searchFocused = true;
+                    return;
+                }
+
+                _searchFocused = false;
                 var playerSlot = layout.Player.HitTest(input.MouseX, input.MouseY);
                 var contextSlot = layout.Context.HitTest(input.MouseX, input.MouseY);
 
