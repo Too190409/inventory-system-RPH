@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Reflection;
-using System.Threading;
 using System.Windows.Forms;
 using Rage;
 using Rage.Attributes;
@@ -11,7 +10,7 @@ using AdvancedInventory.Core.Services;
 using AdvancedInventory.UI;
 using AdvancedInventory.UI.Input;
 
-[assembly: Plugin("Advanced Inventory", Description = "Standalone inventory host for GTA V Legacy / RAGE Plugin Hook", Author = "Main Bersama", EntryPoint = "AdvancedInventory.RphHost.PluginEntry.Main", ExitPoint = "AdvancedInventory.RphHost.PluginEntry.OnUnload")]
+[assembly: Plugin("Advanced Inventory", EntryPoint = "AdvancedInventory.RphHost.PluginEntry.Main", ExitPoint = "AdvancedInventory.RphHost.PluginEntry.OnUnload")]
 
 namespace AdvancedInventory.RphHost
 {
