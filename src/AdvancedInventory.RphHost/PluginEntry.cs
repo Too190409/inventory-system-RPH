@@ -686,10 +686,14 @@ namespace AdvancedInventory.RphHost
                     SetBooleanProperty(npc, "BlockPermanentEvents", true);
                     try
                     {
-                        var tasks = npc.Tasks;
-                        var standStill = tasks.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance)
-                            .FirstOrDefault(x => x.Name == "StandStill" && x.GetParameters().Length == 1);
-                        if (standStill != null) standStill.Invoke(tasks, new object[] { -1 });
+                        var tasksProperty = npc.GetType().GetProperty("Tasks", BindingFlags.Public | BindingFlags.Instance);
+                        var tasks = tasksProperty == null ? null : tasksProperty.GetValue(npc, null);
+                        if (tasks != null)
+                        {
+                            var standStill = tasks.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance)
+                                .FirstOrDefault(x => x.Name == "StandStill" && x.GetParameters().Length == 1);
+                            if (standStill != null) standStill.Invoke(tasks, new object[] { -1 });
+                        }
                     }
                     catch { }
                     _armoryNpcs[armory.Id] = npc;
@@ -1775,7 +1779,15 @@ namespace AdvancedInventory.RphHost
             try { if (_prAdapter != null) _prAdapter.Dispose(); } catch { }
             foreach (var npc in _armoryNpcs.Values)
             {
-                try { if (npc != null && npc.IsValid()) npc.Delete(); } catch { }
+                try
+                {
+                    if (npc != null && npc.IsValid())
+                    {
+                        var delete = npc.GetType().GetMethod("Delete", Type.EmptyTypes);
+                        if (delete != null) delete.Invoke(npc, null);
+                    }
+                }
+                catch { }
             }
             _armoryNpcs.Clear();
             try { AppDomain.CurrentDomain.AssemblyResolve -= ResolveDependency; } catch { }
