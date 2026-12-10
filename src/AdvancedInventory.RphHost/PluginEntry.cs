@@ -30,14 +30,38 @@ namespace AdvancedInventory.RphHost
         private static bool _previousClose;
         private static bool _previousClick;
         private static string _dataDirectory;
+        private static string _gameDirectory;
+        private static PluginSettings _settings;
 
         public static void Main()
         {
             try
             {
                 var pluginDirectory = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+                _gameDirectory = Directory.GetParent(pluginDirectory ?? string.Empty).FullName;
                 _dataDirectory = Path.Combine(pluginDirectory ?? string.Empty, "AdvancedInventory");
                 AppDomain.CurrentDomain.AssemblyResolve += ResolveDependency;
+
+                _settings = PluginSettings.Load(Path.Combine(_dataDirectory, "settings.ini"));
+                if (!_settings.Enabled)
+                {
+                    Game.LogTrivial("[AdvancedInventory] Disabled by settings.ini.");
+                    return;
+                }
+
+                Game.LogTrivial("[AdvancedInventory] Selected mode: " + _settings.Mode);
+                if (_settings.Mode == InventoryMode.PolicingRedefined)
+                {
+                    if (!_settings.PrEnabled)
+                    {
+                        Game.LogTrivial("[AdvancedInventory] PR mode is selected but [PolicingRedefined] enabled=false. Startup cancelled.");
+                        return;
+                    }
+
+                    // PR adapter is intentionally not initialized until the installed PR API
+                    // signatures and writable search semantics are verified.
+                    Game.LogTrivial("[AdvancedInventory] PR mode selected. PR adapter is not connected in this build; no fake search or transfer data will be shown.");
+                }
 
                 var catalogPath = Path.Combine(_dataDirectory, "items.ini");
                 if (!File.Exists(catalogPath))
@@ -48,7 +72,7 @@ namespace AdvancedInventory.RphHost
 
                 _catalog = ItemCatalog.FromIni(File.ReadAllText(catalogPath));
                 _transactions = new InventoryTransactionService(_catalog);
-                _player = new InventoryContainer { ContainerId = "player-local", Kind = "Player", OwnerId = "local-player", MaxWeight = 30, MaxSlots = 40 };
+                _player = new InventoryContainer { ContainerId = "player-local", Kind = "Player", OwnerId = "local-player", MaxWeight = _settings.MaxWeight, MaxSlots = _settings.MaxSlots };
                 _context = new InventoryContainer { ContainerId = "context-local", Kind = "Storage", OwnerId = "local-storage", MaxWeight = 100, MaxSlots = 40 };
                 _controller = new InventoryUiController(20, 5);
                 _screen = new InventoryUiScreen();
@@ -58,7 +82,7 @@ namespace AdvancedInventory.RphHost
                 Game.FrameRender += OnFrameRender;
                 _running = true;
                 _inputFiber = GameFiber.StartNew(InputLoop, "AdvancedInventory.Input");
-                Game.LogTrivial("[AdvancedInventory] Loaded. Press TAB to toggle inventory. Weapon wheel is disabled.");
+                Game.LogTrivial("[AdvancedInventory] Loaded. Press " + _settings.InventoryKey + " to toggle inventory.");
             }
             catch (Exception ex)
             {
@@ -72,6 +96,10 @@ namespace AdvancedInventory.RphHost
             {
                 var name = new AssemblyName(args.Name).Name + ".dll";
                 var candidate = Path.Combine(_dataDirectory ?? string.Empty, name);
+                if (File.Exists(candidate)) return Assembly.LoadFrom(candidate);
+
+                // Newtonsoft.Json.dll is intentionally packaged in the GTA V root.
+                candidate = Path.Combine(_gameDirectory ?? string.Empty, name);
                 return File.Exists(candidate) ? Assembly.LoadFrom(candidate) : null;
             }
             catch { return null; }
@@ -86,14 +114,17 @@ namespace AdvancedInventory.RphHost
                     var keyboard = Game.GetKeyboardState();
                     var mouse = Game.GetMouseState();
                     var resolution = Game.Resolution;
-                    Game.DisableControlAction(0, GameControl.SelectWeapon, true);
-                    Game.DisableControlAction(0, GameControl.WeaponWheelUpDown, true);
-                    Game.DisableControlAction(0, GameControl.WeaponWheelLeftRight, true);
-                    Game.DisableControlAction(0, GameControl.WeaponWheelNext, true);
-                    Game.DisableControlAction(0, GameControl.WeaponWheelPrev, true);
+                    if (_settings.ReplaceWeaponWheel)
+                    {
+                        Game.DisableControlAction(0, GameControl.SelectWeapon, true);
+                        Game.DisableControlAction(0, GameControl.WeaponWheelUpDown, true);
+                        Game.DisableControlAction(0, GameControl.WeaponWheelLeftRight, true);
+                        Game.DisableControlAction(0, GameControl.WeaponWheelNext, true);
+                        Game.DisableControlAction(0, GameControl.WeaponWheelPrev, true);
+                    }
 
-                    var toggle = keyboard.IsDown(Keys.Tab);
-                    var close = keyboard.IsDown(Keys.Escape);
+                    var toggle = keyboard.IsDown(_settings.InventoryKey);
+                    var close = keyboard.IsDown(_settings.CancelKey);
                     var click = mouse.IsLeftButtonDown;
                     _input.TogglePressed = toggle && !_previousToggle;
                     _input.ClosePressed = close && !_previousClose;
