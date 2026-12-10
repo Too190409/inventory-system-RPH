@@ -546,7 +546,6 @@ namespace AdvancedInventory.RphHost
                 ped = _pendingPrPed;
                 vehicle = _pendingPrVehicle;
                 _pendingPrPed = null;
-                _pendingPrVehicle = null;
             }
 
             if (ped != null && ped.IsValid())
