@@ -627,22 +627,17 @@ namespace AdvancedInventory.RphHost
                 {
                     var assembly = typeof(Ped).Assembly;
                     var modelType = assembly.GetType("Rage.Model");
-                    var worldType = assembly.GetType("Rage.World");
                     var vectorType = assembly.GetType("Rage.Vector3");
-                    if (modelType == null || worldType == null || vectorType == null)
-                        throw new InvalidOperationException("RPH Model/World/Vector3 types were not found.");
+                    if (modelType == null || vectorType == null)
+                        throw new InvalidOperationException("RPH Model/Vector3 types were not found.");
                     var model = Activator.CreateInstance(modelType, new object[] { armory.NpcModel });
                     var load = modelType.GetMethod("LoadAndWait", Type.EmptyTypes);
                     if (load != null) load.Invoke(model, null);
                     var position = Activator.CreateInstance(vectorType,
                         new object[] { (float)armory.X, (float)armory.Y, (float)armory.Z });
-                    var create = worldType.GetMethods(BindingFlags.Public | BindingFlags.Static)
-                        .FirstOrDefault(x => x.Name == "CreatePed" && x.GetParameters().Length == 3 &&
-                            x.GetParameters()[0].ParameterType.IsAssignableFrom(modelType) &&
-                            x.GetParameters()[1].ParameterType == vectorType &&
-                            x.GetParameters()[2].ParameterType == typeof(float));
-                    if (create == null) throw new MissingMethodException("Rage.World.CreatePed(Model, Vector3, float) was not found.");
-                    var npc = create.Invoke(null, new object[] { model, position, (float)armory.Heading }) as Ped;
+                    var pedConstructor = typeof(Ped).GetConstructor(new[] { modelType, vectorType, typeof(float) });
+                    if (pedConstructor == null) throw new MissingMethodException("Rage.Ped(Model, Vector3, float) constructor was not found.");
+                    var npc = pedConstructor.Invoke(new object[] { model, position, (float)armory.Heading }) as Ped;
                     if (npc == null || !npc.IsValid()) throw new InvalidOperationException("RPH did not create the armory NPC.");
                     SetBooleanProperty(npc, "IsPersistent", true);
                     SetBooleanProperty(npc, "BlockPermanentEvents", true);
