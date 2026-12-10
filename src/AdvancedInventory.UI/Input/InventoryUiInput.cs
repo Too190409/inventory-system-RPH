@@ -10,6 +10,7 @@ namespace AdvancedInventory.UI.Input
         public bool MouseInteractionEnabled { get; set; } = true;
         public bool RightClickPressed { get; set; }
         public bool BackspacePressed { get; set; }
+        public bool UsePressed { get; set; }
         public string TextInput { get; set; }
         public float MouseX { get; set; }
         public float MouseY { get; set; }
