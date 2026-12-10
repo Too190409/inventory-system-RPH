@@ -499,11 +499,9 @@ namespace AdvancedInventory.RphHost
 
             foreach (var weapon in ped.Inventory.Weapons)
             {
-                var model = "WEAPON_" + weapon.Hash.ToString().ToUpperInvariant();
-                var definitionId = "weapon:" + model;
                 ItemDefinition definition;
-                if (!_catalog.TryGet(definitionId, out definition)) continue;
-                var stack = new ItemStack(definitionId, 1);
+                if (!TryGetWeaponDefinition(weapon.Hash, out definition)) continue;
+                var stack = new ItemStack(definition.Id, 1);
                 stack.Metadata["ammo"] = Math.Max(0, (int)weapon.Ammo).ToString(System.Globalization.CultureInfo.InvariantCulture);
                 stack.Metadata["loadedAmmo"] = Math.Max(0, (int)weapon.LoadedAmmo).ToString(System.Globalization.CultureInfo.InvariantCulture);
                 search.Items.Add(stack);
