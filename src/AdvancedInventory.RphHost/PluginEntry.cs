@@ -33,9 +33,11 @@ namespace AdvancedInventory.RphHost
         private static bool _previousToggle;
         private static bool _previousClose;
         private static bool _previousClick;
-        private static bool _previousVehicleStorage;
-        private static bool _previousArmoryKey;
-        private static bool _previousThirdEyeInteract;
+        private static bool _previousRightClick;
+        private static bool _previousArmoryPrompt;
+        private static bool _targetModeActive;
+        private static List<TargetOption> _targetOptions = new List<TargetOption>();
+        private static readonly Dictionary<string, Ped> _armoryNpcs = new Dictionary<string, Ped>(StringComparer.OrdinalIgnoreCase);
         private static Ped _targetPed;
         private static Vehicle _targetVehicle;
         private static PrModeAdapter _prAdapter;
@@ -48,8 +50,7 @@ namespace AdvancedInventory.RphHost
         private static InventoryContainer _suspendedContext;
         private static string _suspendedContextSavePath;
         private static string _suspendedContextTitle;
-        private static bool _previousUseItem;
-        private static List<ArmoryLocation> _armories = new List<ArmoryLocation>();
+                private static List<ArmoryLocation> _armories = new List<ArmoryLocation>();
         private static string _dataDirectory;
         private static string _gameDirectory;
         private static PluginSettings _settings;
@@ -66,10 +67,9 @@ namespace AdvancedInventory.RphHost
         private static JsonEvidenceStore _evidenceStore;
         private static List<EvidenceRecord> _evidenceRecords = new List<EvidenceRecord>();
         private static string _evidenceSavePath;
-        private static bool _previousEvidenceKey;
-        private static QuickSlotBindings _quickSlots;
+                private static QuickSlotBindings _quickSlots;
         private static string _quickSlotSavePath;
-        private static readonly Keys[] QuickSlotKeys = { Keys.F1, Keys.F2, Keys.F3, Keys.F4, Keys.F5 };
+        private static readonly Keys[] QuickSlotKeys = { Keys.D1, Keys.D2, Keys.D3, Keys.D4, Keys.D5 };
         private static readonly bool[] PreviousQuickSlotKeys = new bool[5];
         private static readonly HashSet<Keys> PreviousTextKeys = new HashSet<Keys>();
         private static bool _previousBackspace;
@@ -251,42 +251,21 @@ namespace AdvancedInventory.RphHost
                         Game.DisableControlAction(0, GameControl.WeaponWheelPrev, true);
                     }
 
-                    var thirdEyeInteract = keyboard.IsDown(_settings.ThirdEyeInteractKey) && keyboard.IsAltDown;
-                    if (_settings.Mode == InventoryMode.Standalone && _settings.StandaloneThirdEye &&
-                        thirdEyeInteract && !_previousThirdEyeInteract && !_controller.IsOpen)
-                    {
-                        TryThirdEyeInteract();
-                    }
-                    _previousThirdEyeInteract = thirdEyeInteract;
+                    var rightAlt = keyboard.IsDown(Keys.RMenu);
+                    _targetModeActive = _settings.Mode == InventoryMode.Standalone &&
+                        _settings.StandaloneThirdEye && rightAlt && !_controller.IsOpen;
+                    if (_targetModeActive) UpdateTargetOptions();
 
-                    var vehicleStoragePressed = keyboard.IsDown(_settings.VehicleStorageKey);
-                    if (_settings.Mode == InventoryMode.Standalone && _settings.StandaloneVehicleStorage &&
-                        vehicleStoragePressed && !_previousVehicleStorage && !_controller.IsOpen)
-                    {
-                        OpenVehicleOrLocalStorage();
-                    }
-                    _previousVehicleStorage = vehicleStoragePressed;
-
-                    var armoryPressed = keyboard.IsDown(_settings.ArmoryInteractKey);
-                    if (_settings.Mode == InventoryMode.Standalone && _settings.StandaloneArmory &&
-                        armoryPressed && !_previousArmoryKey && !_controller.IsOpen)
-                    {
-                        TryOpenNearbyArmory();
-                    }
-                    _previousArmoryKey = armoryPressed;
-
+                    ProcessArmoryPrompt(keyboard);
                     ProcessQuickSlots(keyboard);
-                    var evidenceKey = keyboard.IsDown(_settings.EvidenceKey);
-                    _input.BagEvidencePressed = evidenceKey && !_previousEvidenceKey && !_controller.IsSearchFocused;
-                    _previousEvidenceKey = evidenceKey;
-
-                    var useItem = keyboard.IsDown(_settings.UseItemKey);
-                    _input.UsePressed = useItem && !_previousUseItem && !_controller.IsSearchFocused;
-                    _previousUseItem = useItem;
 
                     var toggle = keyboard.IsDown(_settings.InventoryKey);
                     var close = keyboard.IsDown(_settings.CancelKey);
                     var click = _settings.MouseInteraction && mouse.IsLeftButtonDown;
+                    var rightClick = _settings.MouseInteraction && mouse.IsRightButtonDown;
+                    if (_targetModeActive && click && !_previousClick) SelectTargetOption(mouse.X, mouse.Y);
+                    _input.RightClickPressed = rightClick && !_previousRightClick;
+                    _previousRightClick = rightClick;
                     _input.TogglePressed = toggle && !_previousToggle;
                     _input.ClosePressed = close && !_previousClose;
                     _input.LeftClickPressed = click && !_previousClick;
@@ -302,6 +281,8 @@ namespace AdvancedInventory.RphHost
                     _input.BackspacePressed = backspace && !_previousBackspace;
                     _previousBackspace = backspace;
                     var wasOpen = _controller.IsOpen;
+                    if (toggle && !_previousToggle && !wasOpen && _settings.Mode == InventoryMode.Standalone)
+                        PrepareAutomaticInventoryContext();
                     _controller.Update(_input, _player, _context, _transactions);
                     if (wasOpen && !_controller.IsOpen) RestoreSuspendedContext();
                     if (_settings.AutosaveSeconds > 0 && DateTime.UtcNow >= _nextAutosaveUtc)
@@ -325,6 +306,7 @@ namespace AdvancedInventory.RphHost
             {
                 _renderer.BeginFrame(e.Graphics);
                 _screen.Draw(_renderer, _controller, _player, _context, _catalog, _input);
+            if (_targetModeActive) DrawTargetOptions();
             }
             catch (Exception ex) { Game.LogTrivial("[AdvancedInventory] Render error: " + ex.Message); }
         }
