@@ -54,7 +54,7 @@ namespace AdvancedInventory.RphHost
                 Game.FrameRender += OnFrameRender;
                 _running = true;
                 _inputFiber = GameFiber.StartNew(InputLoop, "AdvancedInventory.Input");
-                Game.LogTrivial("[AdvancedInventory] RPH host loaded. Press F5 to open/close inventory.");
+                Game.LogTrivial("[AdvancedInventory] RPH host loaded. Press TAB to toggle inventory. The default weapon wheel is replaced.");
             }
             catch (Exception ex)
             {
@@ -71,7 +71,7 @@ namespace AdvancedInventory.RphHost
                     var keyboard = Game.GetKeyboardState();
                     var mouse = Game.GetMouseState();
                     var resolution = Game.Resolution;
-                    var toggle = keyboard.IsDown(Keys.F5);
+                    // Replace GTA weapon-wheel control with the inventory. Disable it every game tick.\n                    Game.DisableControlAction(0, GameControl.SelectWeapon, true);\n                    Game.DisableControlAction(0, GameControl.WeaponWheelUpDown, true);\n                    Game.DisableControlAction(0, GameControl.WeaponWheelLeftRight, true);\n                    Game.DisableControlAction(0, GameControl.WeaponWheelNext, true);\n                    Game.DisableControlAction(0, GameControl.WeaponWheelPrev, true);\n\n                    var toggle = keyboard.IsDown(Keys.Tab);
                     var close = keyboard.IsDown(Keys.Escape);
                     var click = mouse.IsLeftButtonDown;
 
