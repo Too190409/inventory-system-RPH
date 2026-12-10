@@ -34,6 +34,20 @@ namespace AdvancedInventory.Core.Tests
         }
 
         [Fact]
+        public void UiLayoutScaleKeepsPanelsInsideScreen()
+        {
+            var small = InventoryUiLayout.Create(16f / 9f, 20, 5, 0.6f);
+            var large = InventoryUiLayout.Create(16f / 9f, 20, 5, 1.1f);
+
+            Assert.True(small.Player.Bounds.X >= 0);
+            Assert.True(small.Context.Bounds.X + small.Context.Bounds.Width <= 1f);
+            Assert.True(large.Player.Bounds.X >= 0);
+            Assert.True(large.Context.Bounds.X + large.Context.Bounds.Width <= 1f);
+            Assert.True(large.Player.Bounds.Y >= 0);
+            Assert.True(large.Player.Bounds.Y + large.Player.Bounds.Height <= 1f);
+        }
+
+        [Fact]
         public void IniCatalogUsesPluralImagesDirectory()
         {
             var catalog = ItemCatalog.FromIni("[Equipment]\nitem:radio = Radio");
