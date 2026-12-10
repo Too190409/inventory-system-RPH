@@ -126,6 +126,8 @@ namespace AdvancedInventory.RphHost
                     Game.LogTrivial("[AdvancedInventory] Player inventory save loaded (" + _player.Items.Count + " stacks).");
                 }
                 _lastSavedRevision = _player.Revision;
+                if (_newPlayerSave)
+                    SeedStartingInventory(Path.Combine(_dataDirectory, "StartingInventory.ini"));
                 _contextSavePath = Path.Combine(_dataDirectory, "Saves", "storage.json");
                 _context = SafeLoadContainer(_contextSavePath, "local storage");
                 if (_context == null)
@@ -160,6 +162,7 @@ namespace AdvancedInventory.RphHost
                 _screen = new InventoryUiScreen();
                 _input = new InventoryUiInput();
                 _renderer = new RageInventoryRenderer();
+                SavePlayerInventory(true);
 
                 Game.FrameRender += OnFrameRender;
                 _running = true;
@@ -285,6 +288,52 @@ namespace AdvancedInventory.RphHost
                 _screen.Draw(_renderer, _controller, _player, _context, _catalog, _input);
             }
             catch (Exception ex) { Game.LogTrivial("[AdvancedInventory] Render error: " + ex.Message); }
+        }
+
+        private static void SeedStartingInventory(string path)
+        {
+            if (!File.Exists(path)) return;
+            var inSection = false;
+            foreach (var raw in File.ReadAllLines(path))
+            {
+                var line = raw.Trim();
+                if (line.Length == 0 || line.StartsWith(";") || line.StartsWith("#")) continue;
+                if (line.StartsWith("[") && line.EndsWith("]"))
+                {
+                    inSection = string.Equals(line.Substring(1, line.Length - 2).Trim(),
+                        "StartingInventory", StringComparison.OrdinalIgnoreCase);
+                    continue;
+                }
+                if (!inSection) continue;
+
+                var separator = line.LastIndexOf('=');
+                if (separator <= 0)
+                {
+                    Game.LogTrivial("[AdvancedInventory] Ignoring invalid StartingInventory.ini line: " + line);
+                    continue;
+                }
+
+                var definitionId = line.Substring(0, separator).Trim();
+                int quantity;
+                if (!int.TryParse(line.Substring(separator + 1).Trim(),
+                    System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture, out quantity) || quantity < 1)
+                {
+                    Game.LogTrivial("[AdvancedInventory] Ignoring invalid starter quantity for " + definitionId + ".");
+                    continue;
+                }
+
+                ItemDefinition definition;
+                if (!_catalog.TryGet(definitionId, out definition))
+                {
+                    Game.LogTrivial("[AdvancedInventory] Unknown starter item ID: " + definitionId);
+                    continue;
+                }
+
+                var result = _transactions.Add(_player, definitionId, quantity);
+                if (!result.Succeeded)
+                    Game.LogTrivial("[AdvancedInventory] Could not seed " + definitionId + ": " + result.Message);
+            }
         }
 
         private static List<ArmoryLocation> LoadArmories(string path)
