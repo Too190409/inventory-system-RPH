@@ -98,6 +98,8 @@ namespace AdvancedInventory.Core.Services
                     return InventoryOperationResult.Fail(InventoryOperationStatus.UnknownItemDefinition, "Unknown item: " + definitionId);
                 destination.ValidateStructure();
                 var clone = destination.Clone();
+                if (clone.GetCurrentWeight(_catalog.Items) + definition.Weight * quantity > clone.MaxWeight + 0.000001)
+                    return InventoryOperationResult.Fail(InventoryOperationStatus.DestinationOverweight, "Destination weight limit would be exceeded.");
                 var remaining = quantity;
                 foreach (var stack in clone.Items.Where(x => string.Equals(x.DefinitionId, definitionId, StringComparison.Ordinal)))
                 {
@@ -109,8 +111,6 @@ namespace AdvancedInventory.Core.Services
                 var newStacks = remaining == 0 ? 0 : (int)Math.Ceiling((double)remaining / definition.StackLimit);
                 if (clone.Items.Count + newStacks > clone.MaxSlots)
                     return InventoryOperationResult.Fail(InventoryOperationStatus.DestinationFull, "Destination has no free slot.");
-                if (clone.GetCurrentWeight(_catalog.Items) + definition.Weight * quantity > clone.MaxWeight + 0.000001)
-                    return InventoryOperationResult.Fail(InventoryOperationStatus.DestinationOverweight, "Destination weight limit would be exceeded.");
                 while (remaining > 0)
                 {
                     var amount = Math.Min(remaining, definition.StackLimit);
