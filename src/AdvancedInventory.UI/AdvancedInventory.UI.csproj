@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>AdvancedInventory.UI</AssemblyName>
+    <RootNamespace>AdvancedInventory.UI</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../AdvancedInventory.Core/AdvancedInventory.Core.csproj" />
+  </ItemGroup>
+</Project>
