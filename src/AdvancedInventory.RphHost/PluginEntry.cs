@@ -482,8 +482,8 @@ namespace AdvancedInventory.RphHost
                     var result = _transactions.Add(_player, definitionId, 1);
                     if (!result.Succeeded) continue;
                     var stack = _player.Items.Last(x => string.Equals(x.DefinitionId, definitionId, StringComparison.OrdinalIgnoreCase));
-                    stack.Metadata["ammo"] = Math.Max(0, weapon.Ammo).ToString(System.Globalization.CultureInfo.InvariantCulture);
-                    stack.Metadata["loadedAmmo"] = Math.Max(0, weapon.LoadedAmmo).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    stack.Metadata["ammo"] = Math.Max(0, (int)weapon.Ammo).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    stack.Metadata["loadedAmmo"] = Math.Max(0, (int)weapon.LoadedAmmo).ToString(System.Globalization.CultureInfo.InvariantCulture);
                 }
                 Game.LogTrivial("[AdvancedInventory] Imported supported weapons from the current player loadout.");
                 _initialWeaponImportComplete = true;
