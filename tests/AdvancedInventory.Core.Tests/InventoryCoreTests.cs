@@ -189,5 +189,49 @@ namespace AdvancedInventory.Core.Tests
             ui.Update(new InventoryUiInput { TextInput = "water" }, player, storage, null);
             Assert.Equal("water", ui.SearchText);
         }
+
+        [Fact]
+        public void TransferFillsMultipleCompatibleStacksBeforeUsingNewSlot()
+        {
+            var source = new InventoryContainer { MaxWeight = 50, MaxSlots = 10 };
+            var destination = new InventoryContainer { MaxWeight = 50, MaxSlots = 3 };
+            source.Items.Add(new ItemStack("water", 4));
+            destination.Items.Add(new ItemStack("water", 9));
+            destination.Items.Add(new ItemStack("water", 9));
+            var id = source.Items[0].InstanceId;
+
+            var result = new InventoryTransactionService(Catalog()).Transfer(source, destination, id, 4);
+
+            Assert.True(result.Succeeded);
+            Assert.Empty(source.Items);
+            Assert.Equal(3, destination.Items.Count);
+            Assert.Equal(10, destination.Items[0].Quantity);
+            Assert.Equal(10, destination.Items[1].Quantity);
+            Assert.Equal(2, destination.Items[2].Quantity);
+        }
+
+        [Fact]
+        public void JsonStoreRecoversPreviousBackupWhenPrimaryIsCorrupt()
+        {
+            var directory = Path.Combine(Path.GetTempPath(), "advanced-inventory-" + System.Guid.NewGuid().ToString("N"));
+            var path = Path.Combine(directory, "player.json");
+            var store = new JsonInventoryStore();
+            var first = new InventoryContainer { OwnerId = "backup-test" };
+            first.Items.Add(new ItemStack("water", 1));
+            store.Save(path, first);
+
+            var second = first.Clone();
+            second.Items[0].Quantity = 2;
+            store.Save(path, second);
+            File.WriteAllText(path, "{ invalid json");
+
+            var loaded = store.Load(path);
+
+            Assert.NotNull(loaded);
+            Assert.Equal(1, loaded.Items[0].Quantity);
+            Assert.True(File.Exists(path));
+            Assert.True(File.Exists(path + ".bak"));
+            Directory.Delete(directory, true);
+        }
     }
 }
