@@ -61,7 +61,7 @@ namespace AdvancedInventory.Core.Tests
         [Fact]
         public void IniCatalogUsesRealWeaponAssetFilename()
         {
-            var catalog = ItemCatalog.FromIni("[Weapons]\\nweapon:WEAPON_PISTOL_MK2 = Pistol Mk II");
+            var catalog = ItemCatalog.FromIni("[Weapons]\nweapon:WEAPON_PISTOL_MK2 = Pistol Mk II");
             Assert.True(catalog.TryGet("weapon:WEAPON_PISTOL_MK2", out var weapon));
             Assert.Equal("images/WEAPON_PISTOL_MK2.png", weapon.Icon);
             Assert.Equal("WEAPON_PISTOL_MK2", weapon.WeaponModel);
@@ -70,7 +70,7 @@ namespace AdvancedInventory.Core.Tests
         [Fact]
         public void IniCatalogMapsAttachmentsToExistingGenericAssets()
         {
-            var catalog = ItemCatalog.FromIni("[Attachments]\\nattachment:rifle_grip = Rifle Grip\\nattachment:scope_small = Small Scope");
+            var catalog = ItemCatalog.FromIni("[Attachments]\nattachment:rifle_grip = Rifle Grip\nattachment:scope_small = Small Scope");
             Assert.True(catalog.TryGet("attachment:rifle_grip", out var grip));
             Assert.True(catalog.TryGet("attachment:scope_small", out var scope));
             Assert.Equal("images/at_grip.png", grip.Icon);
