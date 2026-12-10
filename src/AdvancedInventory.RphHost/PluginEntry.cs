@@ -627,10 +627,9 @@ namespace AdvancedInventory.RphHost
                 var weapons = Game.LocalPlayer.Character.Inventory.Weapons;
                 foreach (var weapon in weapons)
                 {
-                    var model = "WEAPON_" + weapon.Hash.ToString().ToUpperInvariant();
-                    var definitionId = "weapon:" + model;
                     ItemDefinition definition;
-                    if (!_catalog.TryGet(definitionId, out definition)) continue;
+                    if (!TryGetWeaponDefinition(weapon.Hash, out definition)) continue;
+                    var definitionId = definition.Id;
                     if (_player.Items.Any(x => string.Equals(x.DefinitionId, definitionId, StringComparison.OrdinalIgnoreCase))) continue;
 
                     var result = _transactions.Add(_player, definitionId, 1);
@@ -657,10 +656,9 @@ namespace AdvancedInventory.RphHost
                 var changed = false;
                 foreach (var weapon in weapons)
                 {
-                    var model = "WEAPON_" + weapon.Hash.ToString().ToUpperInvariant();
-                    var definitionId = "weapon:" + model;
                     ItemDefinition definition;
-                    if (!_catalog.TryGet(definitionId, out definition)) continue;
+                    if (!TryGetWeaponDefinition(weapon.Hash, out definition)) continue;
+                    var definitionId = definition.Id;
 
                     var stack = _player.Items.FirstOrDefault(x =>
                         string.Equals(x.DefinitionId, definitionId, StringComparison.OrdinalIgnoreCase));
@@ -817,6 +815,43 @@ namespace AdvancedInventory.RphHost
             }
         }
 
+        private static string NormalizeWeaponName(string value)
+        {
+            return new string((value ?? string.Empty).Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+        }
+
+        private static bool TryGetWeaponDefinition(WeaponHash hash, out ItemDefinition definition)
+        {
+            var normalized = NormalizeWeaponName(hash.ToString());
+            foreach (var candidate in _catalog.Items)
+            {
+                if (string.IsNullOrWhiteSpace(candidate.WeaponModel)) continue;
+                var model = candidate.WeaponModel;
+                if (model.StartsWith("WEAPON_", StringComparison.OrdinalIgnoreCase))
+                    model = model.Substring("WEAPON_".Length);
+                if (NormalizeWeaponName(model) == normalized)
+                {
+                    definition = candidate;
+                    return true;
+                }
+            }
+            definition = null;
+            return false;
+        }
+
+        private static bool TryParseWeaponHash(string model, out WeaponHash hash)
+        {
+            var normalized = NormalizeWeaponName(model);
+            foreach (var name in Enum.GetNames(typeof(WeaponHash)))
+            {
+                if (NormalizeWeaponName(name) != normalized) continue;
+                hash = (WeaponHash)Enum.Parse(typeof(WeaponHash), name);
+                return true;
+            }
+            hash = default(WeaponHash);
+            return false;
+        }
+
         private static bool OnInventoryTransferCommitted(InventoryTransferEventArgs transfer)
         {
             if (transfer == null || transfer.Item == null) return false;
@@ -828,7 +863,7 @@ namespace AdvancedInventory.RphHost
             if (model.StartsWith("WEAPON_", StringComparison.OrdinalIgnoreCase))
                 model = model.Substring("WEAPON_".Length);
             WeaponHash hash;
-            if (!Enum.TryParse<WeaponHash>(model, true, out hash))
+            if (!TryParseWeaponHash(model, out hash))
             {
                 Game.LogTrivial("[AdvancedInventory] Unsupported weapon model for GTA transfer: " + definition.WeaponModel);
                 return false;
