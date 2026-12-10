@@ -35,19 +35,23 @@ jobs:
           }
 
           New-Item -ItemType Directory -Path $data -Force | Out-Null
-          New-Item -ItemType Directory -Path (Join-Path $data "image") -Force | Out-Null
+          New-Item -ItemType Directory -Path (Join-Path $data "images") -Force | Out-Null
           Copy-Item $mainDll -Destination $plugin
-          foreach ($dependency in @("AdvancedInventory.Core.dll", "AdvancedInventory.UI.dll", "Newtonsoft.Json.dll")) {
+          foreach ($dependency in @("AdvancedInventory.Core.dll", "AdvancedInventory.UI.dll")) {
             $source = Join-Path $output $dependency
             if (-not (Test-Path $source)) { throw "Required dependency missing: $source" }
             Copy-Item $source -Destination $data
           }
 
+          $jsonDependency = Join-Path $output "Newtonsoft.Json.dll"
+          if (-not (Test-Path $jsonDependency)) { throw "Required dependency missing: $jsonDependency" }
+          Copy-Item $jsonDependency -Destination $stage
+
           Copy-Item "Data/items.ini" (Join-Path $data "items.ini")
           Copy-Item "RAGENativeUI.dll" (Join-Path $stage "RAGENativeUI.dll")
           Copy-Item "Package/settings.ini" (Join-Path $data "settings.ini")
           Copy-Item "Package/Armory.ini" (Join-Path $data "Armory.ini")
-          Copy-Item "Package/image/README.txt" (Join-Path $data "image/README.txt")
+          Copy-Item "Package/images/README.txt" (Join-Path $data "images/README.txt")
 
           @"
           GTA V folder layout:
@@ -58,11 +62,11 @@ jobs:
           |       |-- settings.ini
           |       |-- items.ini
           |       |-- Armory.ini
-          |       |-- image/
+          |       |-- images/
           |       |-- AdvancedInventory.Core.dll
           |       |-- AdvancedInventory.UI.dll
-          |       |-- Newtonsoft.Json.dll
           |-- RAGENativeUI.dll
+          |-- Newtonsoft.Json.dll
 
           Install by merging the GTA V folder in this archive with your game folder.
           RagePluginHook itself must already be installed.
