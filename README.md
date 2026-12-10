@@ -9,7 +9,7 @@ This is **not** a FiveM resource. It does not use FiveM Lua, ox_lib, ox_target, 
 
 ## Current status
 
-**Milestone 4 — RPH host scaffold committed; build and in-game verification pending.** The repository includes item catalog validation, inventory transactions, JSON persistence, a two-panel UI controller, an RPH plugin entrypoint, F5/Esc input polling, and an RPH graphics renderer. The host currently creates temporary in-memory containers only; persistence, real GTA item/weapon integration, text input, drag/drop, and Policing Redefined integration are not yet connected. No playable release DLL is claimed.
+**Milestone 4 — RPH host scaffold committed; build and in-game verification pending.** The repository includes item catalog validation, inventory transactions, JSON persistence, a two-panel UI controller, an RPH plugin entrypoint, Tab toggle input polling and weapon-wheel suppression, and an RPH graphics renderer. The host currently creates temporary in-memory containers only; persistence, real GTA item/weapon integration, text input, drag/drop, and Policing Redefined integration are not yet connected. No playable release DLL is claimed.
 
 ## Read first
 
