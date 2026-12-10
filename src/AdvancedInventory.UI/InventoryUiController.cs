@@ -9,6 +9,20 @@ namespace AdvancedInventory.UI
 {
     public enum InventorySide { Player, Context }
 
+    public sealed class InventoryTransferEventArgs
+    {
+        public InventorySide SourceSide { get; private set; }
+        public InventorySide DestinationSide { get; private set; }
+        public ItemStack Item { get; private set; }
+
+        public InventoryTransferEventArgs(InventorySide sourceSide, InventorySide destinationSide, ItemStack item)
+        {
+            SourceSide = sourceSide;
+            DestinationSide = destinationSide;
+            Item = item == null ? null : item.Clone();
+        }
+    }
+
     public sealed class InventoryUiController
     {
         private readonly int _visibleSlots;
@@ -22,6 +36,7 @@ namespace AdvancedInventory.UI
         public string ContextTitle { get; set; } = "STORAGE";
         public string SearchText { get { return _search; } }
         public string StatusMessage { get; private set; }
+        public Func<InventoryTransferEventArgs, bool> TransferCommitted { get; set; }
 
         public InventoryUiController(int visibleSlots = 20, int columns = 5)
         {
@@ -120,9 +135,34 @@ namespace AdvancedInventory.UI
                 return;
             }
 
+            var moving = selected.Clone();
             var result = transactions.Transfer(source, destination, selected.InstanceId, selected.Quantity);
             StatusMessage = result.Message;
-            if (result.Succeeded) _selectedInstanceId = null;
+            if (!result.Succeeded) return;
+
+            var destinationStack = destination.Items.LastOrDefault(x =>
+                x.DefinitionId == moving.DefinitionId && MetadataEquals(x, moving));
+            var externalResult = TransferCommitted == null ||
+                TransferCommitted(new InventoryTransferEventArgs(_selectedSide, clickedSide, moving));
+
+            if (!externalResult)
+            {
+                if (destinationStack != null)
+                    transactions.Transfer(destination, source, destinationStack.InstanceId, moving.Quantity);
+                StatusMessage = "The game rejected this item transfer; inventory was restored.";
+                _selectedInstanceId = null;
+                return;
+            }
+
+            _selectedInstanceId = null;
+        }
+
+        private static bool MetadataEquals(ItemStack left, ItemStack right)
+        {
+            var a = left.Metadata ?? new System.Collections.Generic.Dictionary<string, string>();
+            var b = right.Metadata ?? new System.Collections.Generic.Dictionary<string, string>();
+            return a.Count == b.Count && a.All(p => b.ContainsKey(p.Key) &&
+                string.Equals(p.Value, b[p.Key], StringComparison.Ordinal));
         }
 
         private bool IsVisible(ItemStack stack)
