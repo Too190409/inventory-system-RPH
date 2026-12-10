@@ -9,7 +9,7 @@ This is **not** a FiveM resource. It does not use FiveM Lua, ox_lib, ox_target, 
 
 ## Current status
 
-**Milestone 2 — inventory core source and persistence committed; compile/test verification pending.** The repository now includes item catalog validation, inventory containers and stack operations, transactional add/transfer logic, JSON save/load with backup recovery, and a test project. This is not yet a playable plugin and no DLL is claimed.
+**Milestone 3 — core and UI logic build/test successfully in GitHub Actions.** The repository includes item catalog validation, inventory transactions, JSON persistence, a two-panel inventory UI layout/controller, mouse hit-testing, search focus, and UI transfer tests. The concrete RPH overlay/input host is not yet complete; this is not yet a playable plugin and no DLL is claimed.
 
 ## Read first
 
@@ -31,13 +31,13 @@ One consistent UI will show player inventory at left and the actual context inve
 
 ## Build requirements
 
-A build requires the user's local GTA V Legacy / RPH / LSPDFR / PR assemblies and the matching SDK versions. These proprietary runtime assemblies are not committed. Project files and compile verification will be added after the exact target SDK/runtime references are established.
+The inventory core and UI logic libraries build and test without proprietary game assemblies. The concrete RPH plugin host/renderer still requires the user's local RagePluginHook.dll SDK reference and a matching GTA V Legacy/RPH installation for compile and in-game verification. LSPDFR and Policing Redefined references must remain optional and mode-specific; proprietary assemblies are not committed.
 
 ## Milestones
 
 1. API research, feasibility and architecture.
 2. Inventory core, transactions and JSON persistence.
-3. Functional UI overlay and input/keybind system.
+3. UI layout/controller logic — committed and CI-tested; RPH overlay/input host remains in progress.
 4. Weapon-wheel suppression and quick slots.
 5. Custom armory manager and in-game editor.
 6. Third Eye targeting.
