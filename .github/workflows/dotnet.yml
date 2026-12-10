@@ -53,6 +53,10 @@ jobs:
           Copy-Item "Package/Armory.ini" (Join-Path $data "Armory.ini")
           Copy-Item "Package/StartingInventory.ini" (Join-Path $data "StartingInventory.ini")
           Copy-Item "Package/images/README.txt" (Join-Path $data "images/README.txt")
+          Copy-Item "images/*" (Join-Path $data "images") -Recurse -Force
+          if (-not (Get-ChildItem (Join-Path $data "images") -File | Where-Object { $_.Name -ne "README.txt" })) {
+            throw "No inventory image assets were copied into the package."
+          }
 
           @"
           GTA V folder layout:
