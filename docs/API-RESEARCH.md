@@ -55,17 +55,17 @@ Therefore:
 - Do not invent a PR trunk API.
 - Do not show generated/fake suspect or vehicle search contents.
 - PR-mode suspect/vehicle context can display the exact results returned by PR's documented getters.
-- A take/transfer button must only be enabled when the exact PR operation and semantics are verified. If no supported remove/transfer operation exists, show read-only search contents and explain the limitation.
+- The documented `RemoveFirearmFromPed` / `RemoveWeaponFromPed` and matching `Give*ToPed` methods provide a supported take operation for those exact item classes. The current adapter enables only those documented ped weapon/firearm transfers. Generic `SearchItem`, `DrugItem`, and vehicle search results remain read-only.
 - Do not call `ClearPedSearchItems` or `ClearVehicleSearchItems` as a shortcut for taking one item; those clear the entire search list and are not a safe per-item transfer.
 - Do not replace PR's pat-down, traffic stop, arrest, restraint, or vehicle inspection flow. Subscribe to documented events and open the inventory UI only when safe and non-invasive.
 - Runtime PR dependency checks and assembly loading must happen only in PolicingRedefined mode. Standalone mode must not load or reference PR/LSPDFR types at runtime.
 
-### Remaining research before PR adapter implementation
+### Runtime validation still required
 
-- Inspect the installed `PolicingRedefined.xml` and exact installed DLL version for signatures matching the online docs.
-- Confirm exact namespaces, assembly versions, search item subclasses and per-item removal semantics.
-- Investigate the PR user guide/search flow to understand when search items are populated and whether there is a public vehicle trunk API.
-- Test suspect/vehicle search with PR enabled, including dead peds and invalidated entity handles.
+- The current reflection adapter resolves the documented public methods by exact parameter types and subscribes to documented search lifecycle events without adding a PR assembly reference to Standalone.
+- Verify against the user's installed `PolicingRedefined.dll` version; online documentation does not guarantee every installed build has identical signatures.
+- Test event timing, ped/vehicle handles, weapon transfer and rollback in-game. Vehicle search contents intentionally remain read-only because no per-item vehicle removal operation is documented.
+- The standalone RightAlt selector is a nearby-entity mouse menu, not a raycast/highlight implementation; validate cursor capture and entity selection in-game.
 
 ## Feasibility summary
 
@@ -77,10 +77,10 @@ Therefore:
 | Standalone mode | Feasible | GTA native behavior and persistence |
 | PR suspect search read | Documented | Installed PR version and lifecycle |
 | PR vehicle search read | Documented | Installed PR version and lifecycle |
-| PR per-item take/transfer | Not established by docs reviewed | Do not enable until API semantics verified |
+| PR ped firearm/weapon take | Documented `Remove*FromPed` + `Give*ToPed` pair; wired for exact item classes | Installed DLL, in-game rollback and weapon sync |
 | PR trunk integration | Not established by docs reviewed | Separate compatible trunk fallback |
 | Weapon wheel suppression | Likely feasible via GTA controls | Test conflicts with LSPDFR/PR |
-| Raycast Third Eye | Feasible via GTA/RPH natives | Verify native signatures and performance |
+| RightAlt nearby target selector | Implemented as a mouse-driven nearby-entity menu | Validate cursor capture and target choice in-game |
 | Persistent custom vehicle storage | Feasible with stable identity strategy | Validate vehicle identity and despawn behavior |
 
 ## Source links
