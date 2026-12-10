@@ -183,10 +183,13 @@ namespace AdvancedInventory.RphHost
 
                     var toggle = keyboard.IsDown(_settings.InventoryKey);
                     var close = keyboard.IsDown(_settings.CancelKey);
-                    var click = mouse.IsLeftButtonDown;
+                    var click = _settings.MouseInteraction && mouse.IsLeftButtonDown;
                     _input.TogglePressed = toggle && !_previousToggle;
                     _input.ClosePressed = close && !_previousClose;
                     _input.LeftClickPressed = click && !_previousClick;
+                    _input.LeftClickReleased = !click && _previousClick;
+                    _input.LeftButtonDown = click;
+                    _input.MouseInteractionEnabled = _settings.MouseInteraction;
                     _input.MouseX = resolution.Width <= 0 ? 0 : (float)mouse.X / resolution.Width;
                     _input.MouseY = resolution.Height <= 0 ? 0 : (float)mouse.Y / resolution.Height;
                     _input.TextInput = null;
