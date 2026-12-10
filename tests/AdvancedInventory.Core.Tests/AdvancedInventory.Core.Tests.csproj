@@ -14,6 +14,6 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../AdvancedInventory.Core/AdvancedInventory.Core.csproj" />
+    <ProjectReference Include="../../src/AdvancedInventory.Core/AdvancedInventory.Core.csproj" />
   </ItemGroup>
 </Project>
