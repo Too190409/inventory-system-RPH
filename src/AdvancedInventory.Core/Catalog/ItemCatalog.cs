@@ -30,6 +30,15 @@ namespace AdvancedInventory.Core.Catalog
             return definition;
         }
 
+        public bool AddRuntimeDefinition(ItemDefinition definition)
+        {
+            if (definition == null) throw new ArgumentNullException(nameof(definition));
+            definition.Validate();
+            if (_items.ContainsKey(definition.Id)) return false;
+            _items.Add(definition.Id, definition);
+            return true;
+        }
+
         public static ItemCatalog FromJson(string json)
         {
             if (string.IsNullOrWhiteSpace(json)) throw new ArgumentException("Item catalog JSON is empty.", nameof(json));
