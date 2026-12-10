@@ -48,6 +48,11 @@ namespace AdvancedInventory.RphHost
         private static DateTime _nextWeaponSyncUtc;
         private static long _lastSavedRevision = -1;
         private static DateTime _nextAutosaveUtc;
+        private static JsonQuickSlotStore _quickSlotStore;
+        private static QuickSlotBindings _quickSlots;
+        private static string _quickSlotSavePath;
+        private static readonly Keys[] QuickSlotKeys = { Keys.F1, Keys.F2, Keys.F3, Keys.F4, Keys.F5 };
+        private static readonly bool[] PreviousQuickSlotKeys = new bool[5];
 
         public static void Main()
         {
@@ -92,6 +97,9 @@ namespace AdvancedInventory.RphHost
                 _transactions = new InventoryTransactionService(_catalog);
                 _playerSavePath = Path.Combine(_dataDirectory, "Saves", "player.json");
                 _inventoryStore = new JsonInventoryStore();
+                _quickSlotStore = new JsonQuickSlotStore();
+                _quickSlotSavePath = Path.Combine(_dataDirectory, "Saves", "quickslots.json");
+                _quickSlots = _quickSlotStore.Load(_quickSlotSavePath);
                 _player = _inventoryStore.Load(_playerSavePath);
                 if (_player == null)
                 {
@@ -205,6 +213,7 @@ namespace AdvancedInventory.RphHost
                     }
                     _previousArmoryKey = armoryPressed;
 
+                    ProcessQuickSlots(keyboard);
                     var useItem = keyboard.IsDown(_settings.UseItemKey);
                     _input.UsePressed = useItem && !_previousUseItem;
                     _previousUseItem = useItem;
@@ -529,6 +538,60 @@ namespace AdvancedInventory.RphHost
             {
                 Game.LogTrivial("[AdvancedInventory] Weapon synchronization failed: " + ex.Message);
             }
+        }
+
+        private static void ProcessQuickSlots(KeyboardState keyboard)
+        {
+            for (var i = 0; i < QuickSlotKeys.Length; i++)
+            {
+                var down = keyboard.IsDown(QuickSlotKeys[i]);
+                if (down && !PreviousQuickSlotKeys[i])
+                {
+                    if (_controller.IsOpen && _controller.GetSelectedSide() == InventorySide.Player)
+                    {
+                        var selectedId = _controller.GetSelectedInstanceId();
+                        var selected = _player.Items.FirstOrDefault(x => x.InstanceId == selectedId);
+                        if (selected != null)
+                        {
+                            _quickSlots.Set(i, selected.DefinitionId);
+                            try
+                            {
+                                _quickSlotStore.Save(_quickSlotSavePath, _quickSlots);
+                                _controller.Notify("Quick slot " + (i + 1) + " assigned: " + selected.DefinitionId);
+                            }
+                            catch (Exception ex)
+                            {
+                                Game.LogTrivial("[AdvancedInventory] Quick-slot save failed: " + ex.Message);
+                                _controller.Notify("Quick-slot save failed.");
+                            }
+                        }
+                    }
+                    else if (!_controller.IsOpen)
+                    {
+                        UseQuickSlot(i);
+                    }
+                }
+                PreviousQuickSlotKeys[i] = down;
+            }
+        }
+
+        private static void UseQuickSlot(int index)
+        {
+            var definitionId = _quickSlots.Get(index);
+            if (string.IsNullOrWhiteSpace(definitionId)) return;
+            var stack = _player.Items.FirstOrDefault(x =>
+                string.Equals(x.DefinitionId, definitionId, StringComparison.OrdinalIgnoreCase));
+            if (stack == null)
+            {
+                Game.LogTrivial("[AdvancedInventory] Quick slot " + (index + 1) + " item is not in player inventory.");
+                return;
+            }
+
+            if (!OnItemUseRequested(stack.Clone())) return;
+            stack.Quantity--;
+            if (stack.Quantity <= 0) _player.Items.Remove(stack);
+            _player.Revision++;
+            SavePlayerInventory(false);
         }
 
         private static bool OnItemUseRequested(ItemStack item)
