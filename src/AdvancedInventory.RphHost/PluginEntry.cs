@@ -822,21 +822,32 @@ namespace AdvancedInventory.RphHost
 
             try
             {
-                var inventory = Game.LocalPlayer.Character.Inventory;
+                var playerInventory = Game.LocalPlayer.Character.Inventory;
+                var ammo = GetStackAmmo(transfer.Item);
+
+                if (_context != null && string.Equals(_context.Kind, "PedSearch", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (_targetPed == null || !_targetPed.IsValid()) return false;
+                    var suspectInventory = _targetPed.Inventory;
+
+                    // Standalone suspect search is a take-only context. Do not give weapons to suspects.
+                    if (transfer.SourceSide != InventorySide.Context || transfer.DestinationSide != InventorySide.Player)
+                        return false;
+                    if (playerInventory.Weapons.Contains(hash)) return false;
+                    if (!suspectInventory.Weapons.Remove(hash)) return false;
+
+                    if (playerInventory.GiveNewWeapon(hash, ammo, false) != null) return true;
+                    suspectInventory.GiveNewWeapon(hash, ammo, false);
+                    return false;
+                }
+
                 if (transfer.SourceSide == InventorySide.Player && transfer.DestinationSide == InventorySide.Context)
-                    return inventory.Weapons.Remove(hash);
+                    return playerInventory.Weapons.Remove(hash);
 
                 if (transfer.SourceSide == InventorySide.Context && transfer.DestinationSide == InventorySide.Player)
                 {
-                    if (inventory.Weapons.Contains(hash)) return false;
-                    short ammo = 0;
-                    string ammoText;
-                    if (transfer.Item.Metadata != null && transfer.Item.Metadata.TryGetValue("ammo", out ammoText))
-                    {
-                        int parsed;
-                        if (int.TryParse(ammoText, out parsed)) ammo = (short)Math.Max(0, Math.Min(short.MaxValue, parsed));
-                    }
-                    return inventory.GiveNewWeapon(hash, ammo, false) != null;
+                    if (playerInventory.Weapons.Contains(hash)) return false;
+                    return playerInventory.GiveNewWeapon(hash, ammo, false) != null;
                 }
                 return false;
             }
@@ -845,6 +856,18 @@ namespace AdvancedInventory.RphHost
                 Game.LogTrivial("[AdvancedInventory] GTA weapon transfer failed: " + ex.Message);
                 return false;
             }
+        }
+
+        private static short GetStackAmmo(ItemStack stack)
+        {
+            short ammo = 0;
+            string ammoText;
+            int parsed;
+            if (stack != null && stack.Metadata != null &&
+                stack.Metadata.TryGetValue("ammo", out ammoText) &&
+                int.TryParse(ammoText, out parsed))
+                ammo = (short)Math.Max(0, Math.Min(short.MaxValue, parsed));
+            return ammo;
         }
 
         private static InventoryContainer SafeLoadContainer(string path, string label)
