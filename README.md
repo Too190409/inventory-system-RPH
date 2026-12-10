@@ -1,11 +1,13 @@
 # GTA V RPH Inventory System
 
-An original inventory plugin for **GTA V Legacy + RAGE Plugin Hook** with two mutually exclusive modes:
+An original C# inventory plugin for **GTA V Legacy + RAGE Plugin Hook**. This is not a FiveM resource.
 
-- `Standalone` — works without LSPDFR or Policing Redefined.
-- `PolicingRedefined` — intended to integrate with documented PR search APIs and events.
+Only two modes are supported:
 
-This is not a FiveM resource. Immersive Inventory files in this repository are feature/configuration references only; they are not runtime dependencies and are not copied into the release package.
+- `Standalone` — does not require LSPDFR or Policing Redefined.
+- `PolicingRedefined` — reserved for the verified PR adapter. It currently fails safely at startup because that adapter is not connected yet.
+
+Immersive Inventory files committed in this repository are reference-only. They are not runtime dependencies and are never copied into the release package.
 
 ## Mode selection
 
@@ -13,15 +15,33 @@ Edit `plugin/AdvancedInventory/settings.ini`:
 
 ```ini
 mode=Standalone
+; Standalone or PolicingRedefined
 ```
 
-Use `mode=PolicingRedefined` to select PR mode. PR-only options are located below the `PR MODE ONLY` divider in the `[PolicingRedefined]` section. In the current build, selecting PR mode is recognized and logged, but the PR adapter is not yet connected. It will not invent suspect/vehicle search contents or enable item transfers without verified PR API semantics.
+The `[PolicingRedefined]` section is below the `PR MODE ONLY` divider. Do not select PR mode until the adapter is implemented.
 
-## Current implementation status
+## Standalone features currently implemented
 
-The repository currently contains the inventory core, transaction logic, JSON persistence, a two-panel UI controller, and an RPH host with configurable mode, key bindings, capacity, and weapon-wheel suppression. The Standalone player container now loads from and saves to `plugin/AdvancedInventory/Saves/player.json`, with periodic autosave and a backup-recovery path. The visible context container is still temporary. Real GTA weapon synchronization, usable item actions, drag/drop, armory operations, vehicle storage, and the PR adapter remain under development. PR mode fails safely instead of displaying fabricated search results. CI build/test/package success is not a substitute for in-game verification; no fully playable release is claimed yet.
+- Persistent player inventory at `Saves/player.json`, periodic autosave, and backup recovery.
+- Persistent local storage at `Saves/storage.json`.
+- Separate persistent vehicle **trunk** and **glovebox** containers, keyed by vehicle model hash and license plate.
+- Manual armory locations in `Armory.ini`; each armory has persistent stock.
+- Optional first-run player items in `StartingInventory.ini`; entries are seeded only when the player save is first created.
+- Supported GTA weapons are imported from the player's RPH weapon inventory and their ammo values are synchronized. Weapon transfers to/from storage call the GTA weapon inventory API and roll back the inventory transaction if the game operation fails.
+- Standalone Third Eye: hold `ALT` and press the configured `thirdEyeInteractKey` (default `E`) near a suspect or the rear of a vehicle. Suspect search currently exposes supported weapons; vehicle rear interaction opens the trunk.
+- Press the configured `vehicleStorageKey` (default `F7`) while seated in a vehicle to open its glovebox. Outside a vehicle, this key opens local storage.
+- Press the configured `armoryInteractKey` (default `F6`) within an armory's configured radius.
+- Basic item use: food, water/coffee, medkits/large medical packs, body armor, and compatible ammo packs. Default use key is `U`.
+- Five persistent quick slots: select a player item and press `F1`–`F5` while inventory is open to assign; press the assigned key while inventory is closed to use it. Current quick-slot actions are limited to supported consumables/ammo.
+- Two-panel inventory UI with item search, click-to-transfer, drag-and-drop, and mouse interaction settings.
 
-## Packaging layout
+## Not implemented yet
+
+Ground-item drops/pickups, separate door/seat compartments, weapon attachment management, magazine swapping, general-purpose item animations/actions, evidence collection/processing, and the full PR adapter are still pending. The current suspect search is weapon-only, and vehicle storage currently covers trunk and glovebox only.
+
+The code has passed CI build/test/package checks on intermediate commits, but the latest changes must pass CI and the plugin still requires in-game verification. No fully playable release is claimed until those checks and in-game tests are complete.
+
+## Package layout
 
 ```text
 GTA V/
@@ -30,18 +50,16 @@ GTA V/
 │   └── AdvancedInventory/
 │       ├── settings.ini
 │       ├── items.ini
+│       ├── StartingInventory.ini
 │       ├── Armory.ini
 │       ├── images/
+│       ├── Saves/                    (created at runtime)
 │       ├── AdvancedInventory.Core.dll
 │       └── AdvancedInventory.UI.dll
 ├── RAGENativeUI.dll
 └── Newtonsoft.Json.dll
 ```
 
-RAGE Plugin Hook must already be installed. Immersive Inventory and its assets are not required.
-
-## PR integration boundary
-
-Documented PR getters/events may be used to show the exact search results returned by PR. The public API research so far does not establish a safe per-item removal/transfer API or a writable PR trunk inventory. Those actions remain disabled until verified against the installed PR XML/DLL and tested in-game.
+RAGE Plugin Hook must already be installed. The release package keeps `RAGENativeUI.dll` and `Newtonsoft.Json.dll` in the GTA V root, with plugin-specific assemblies inside `plugin/AdvancedInventory`.
 
 See [API research](docs/API-RESEARCH.md), [architecture](docs/ARCHITECTURE.md), and [RPH host notes](docs/RPH-HOST.md).
