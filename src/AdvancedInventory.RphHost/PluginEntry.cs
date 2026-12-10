@@ -796,21 +796,32 @@ namespace AdvancedInventory.RphHost
             else if (itemId == "ammo:rocket") packSize = 2;
             else if (itemId == "ammo:firework") packSize = 5;
             else if (itemId == "ammo:flare") packSize = 5;
+            else if (itemId == "ammo:railgun") packSize = 1;
             if (packSize <= 0) return false;
 
-            var weapons = Game.LocalPlayer.Character.Inventory.Weapons;
-            foreach (var weapon in weapons)
+            var inventory = Game.LocalPlayer.Character.Inventory;
+            var equipped = inventory.EquippedWeapon;
+            if (equipped != null && WeaponMatchesAmmoType(equipped.Hash.ToString(), itemId) &&
+                TryAddAmmoToWeapon(equipped, packSize)) return true;
+
+            foreach (var weapon in inventory.Weapons)
             {
+                if (equipped != null && weapon.Hash == equipped.Hash) continue;
                 if (!WeaponMatchesAmmoType(weapon.Hash.ToString(), itemId)) continue;
-                var currentAmmo = (int)weapon.Ammo;
-                var maximumAmmo = (int)weapon.MaximumAmmo;
-                if (maximumAmmo <= currentAmmo) continue;
-                var newAmmo = Math.Min(maximumAmmo, currentAmmo + packSize);
-                if (newAmmo <= currentAmmo) continue;
-                weapon.Ammo = (short)Math.Min(short.MaxValue, newAmmo);
-                return true;
+                if (TryAddAmmoToWeapon(weapon, packSize)) return true;
             }
             return false;
+        }
+
+        private static bool TryAddAmmoToWeapon(WeaponDescriptor weapon, int packSize)
+        {
+            var currentAmmo = (int)weapon.Ammo;
+            var maximumAmmo = (int)weapon.MaximumAmmo;
+            if (maximumAmmo <= currentAmmo) return false;
+            var newAmmo = Math.Min(maximumAmmo, currentAmmo + packSize);
+            if (newAmmo <= currentAmmo) return false;
+            weapon.Ammo = (short)Math.Min(short.MaxValue, newAmmo);
+            return true;
         }
 
         private static bool WeaponMatchesAmmoType(string weaponName, string ammoType)
@@ -827,11 +838,11 @@ namespace AdvancedInventory.RphHost
                 case "ammo:shotgun": return name.Contains("SHOTGUN") && name != "SAWEDOFFSHOTGUN";
                 case "ammo:beanbag": return name == "SAWEDOFFSHOTGUN";
                 case "ammo:taser": return name == "STUNGUN";
-                case "ammo:sniper": return name.Contains("SNIPER") || name.Contains("MARKSMAN") ||
+                case "ammo:sniper": return name.Contains("SNIPER") || name.Contains("MARKSMANRIFLE") ||
                     name.Contains("PRECISIONRIFLE");
                 case "ammo:grenade": return name.Contains("GRENADELAUNCHER") || name.Contains("EMP");
-                case "ammo:rocket": return name == "RPG" || name.Contains("HOMINGLAUNCHER") ||
-                    name.Contains("RAILGUN");
+                case "ammo:rocket": return name == "RPG" || name.Contains("HOMINGLAUNCHER");
+                case "ammo:railgun": return name.Contains("RAILGUN");
                 case "ammo:firework": return name == "FIREWORK";
                 case "ammo:flare": return name == "FLAREGUN";
                 default: return false;
