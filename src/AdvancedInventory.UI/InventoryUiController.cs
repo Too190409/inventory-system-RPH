@@ -68,6 +68,9 @@ namespace AdvancedInventory.UI
                 var evidenceItem = evidenceContainer.Items.FirstOrDefault(x => x.InstanceId == _selectedInstanceId);
                 if (evidenceItem != null && EvidenceRequested(_selectedSide, evidenceItem.Clone()))
                 {
+                    evidenceContainer.Items.Remove(evidenceItem);
+                    evidenceContainer.Revision++;
+                    _selectedInstanceId = null;
                     StatusMessage = "Evidence bagged.";
                     return;
                 }
