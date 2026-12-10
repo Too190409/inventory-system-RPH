@@ -17,8 +17,6 @@ namespace AdvancedInventory.RphHost
         public InventoryMode Mode { get; private set; }
         public bool Enabled { get; private set; }
         public Keys InventoryKey { get; private set; }
-        public Keys UseItemKey { get; private set; }
-        public Keys EvidenceKey { get; private set; }
         public Keys CancelKey { get; private set; }
         public bool ReplaceWeaponWheel { get; private set; }
         public double MaxWeight { get; private set; }
@@ -30,10 +28,7 @@ namespace AdvancedInventory.RphHost
         public bool StandaloneVehicleStorage { get; private set; }
         public bool StandaloneGroundItems { get; private set; }
         public bool StandaloneArmory { get; private set; }
-        public Keys VehicleStorageKey { get; private set; }
-        public Keys ArmoryInteractKey { get; private set; }
         public bool StandaloneThirdEye { get; private set; }
-        public Keys ThirdEyeInteractKey { get; private set; }
         public double ThirdEyeRange { get; private set; }
 
         // PR-only preferences. These do not load PR assemblies by themselves.
@@ -50,8 +45,6 @@ namespace AdvancedInventory.RphHost
             Mode = InventoryMode.Standalone;
             Enabled = true;
             InventoryKey = Keys.Tab;
-            UseItemKey = Keys.U;
-            EvidenceKey = Keys.B;
             CancelKey = Keys.Escape;
             ReplaceWeaponWheel = true;
             MaxWeight = 30;
@@ -63,10 +56,7 @@ namespace AdvancedInventory.RphHost
             StandaloneVehicleStorage = true;
             StandaloneGroundItems = false;
             StandaloneArmory = true;
-            VehicleStorageKey = Keys.F7;
-            ArmoryInteractKey = Keys.F6;
             StandaloneThirdEye = true;
-            ThirdEyeInteractKey = Keys.E;
             ThirdEyeRange = 2.5;
             PrEnabled = true;
             PrAutoOpenPedSearch = true;
@@ -94,8 +84,6 @@ namespace AdvancedInventory.RphHost
 
             result.Enabled = GetBool(values, "General", "enabled", true);
             result.InventoryKey = GetKey(values, "General", "inventoryKey", Keys.Tab);
-            result.UseItemKey = GetKey(values, "General", "useItemKey", Keys.U);
-            result.EvidenceKey = GetKey(values, "General", "evidenceKey", Keys.B);
             result.CancelKey = GetKey(values, "General", "cancelKey", Keys.Escape);
             result.ReplaceWeaponWheel = GetBool(values, "General", "replaceWeaponWheel", true);
             result.MaxWeight = GetDouble(values, "Inventory", "maxWeight", 30);
@@ -108,10 +96,7 @@ namespace AdvancedInventory.RphHost
             result.StandaloneVehicleStorage = GetBool(values, "Standalone", "enableVehicleStorage", true);
             result.StandaloneGroundItems = GetBool(values, "Standalone", "enableGroundItems", false);
             result.StandaloneArmory = GetBool(values, "Standalone", "enableArmory", true);
-            result.VehicleStorageKey = GetKey(values, "Standalone", "vehicleStorageKey", Keys.F7);
-            result.ArmoryInteractKey = GetKey(values, "Standalone", "armoryInteractKey", Keys.F6);
             result.StandaloneThirdEye = GetBool(values, "Standalone", "enableThirdEye", true);
-            result.ThirdEyeInteractKey = GetKey(values, "Standalone", "thirdEyeInteractKey", Keys.E);
             result.ThirdEyeRange = GetDouble(values, "Standalone", "thirdEyeRange", 2.5);
 
             result.PrEnabled = GetBool(values, "PolicingRedefined", "enabled", true);
