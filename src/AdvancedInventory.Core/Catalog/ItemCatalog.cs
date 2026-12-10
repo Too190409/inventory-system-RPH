@@ -113,7 +113,7 @@ namespace AdvancedInventory.Core.Catalog
         private static string SafeFileName(string value)
         {
             foreach (var invalid in Path.GetInvalidFileNameChars()) value = value.Replace(invalid, '_');
-            return value.Replace(':', '_').Replace('/', '_').Replace('\\\\', '_');
+            return value.Replace(':', '_').Replace('/', '_').Replace('\\', '_');
         }
     }
 }
