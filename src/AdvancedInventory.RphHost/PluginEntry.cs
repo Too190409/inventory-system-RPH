@@ -35,6 +35,11 @@ namespace AdvancedInventory.RphHost
         private static bool _previousClick;
         private static bool _previousVehicleStorage;
         private static bool _previousArmoryKey;
+        private static bool _previousThirdEyeInteract;
+        private static Ped _targetPed;
+        private static InventoryContainer _suspendedContext;
+        private static string _suspendedContextSavePath;
+        private static string _suspendedContextTitle;
         private static bool _previousUseItem;
         private static List<ArmoryLocation> _armories = new List<ArmoryLocation>();
         private static string _dataDirectory;
@@ -210,6 +215,14 @@ namespace AdvancedInventory.RphHost
                         Game.DisableControlAction(0, GameControl.WeaponWheelPrev, true);
                     }
 
+                    var thirdEyeInteract = keyboard.IsDown(_settings.ThirdEyeInteractKey) && keyboard.IsAltDown;
+                    if (_settings.Mode == InventoryMode.Standalone && _settings.StandaloneThirdEye &&
+                        thirdEyeInteract && !_previousThirdEyeInteract && !_controller.IsOpen)
+                    {
+                        TryThirdEyeInteract();
+                    }
+                    _previousThirdEyeInteract = thirdEyeInteract;
+
                     var vehicleStoragePressed = keyboard.IsDown(_settings.VehicleStorageKey);
                     if (_settings.Mode == InventoryMode.Standalone && _settings.StandaloneVehicleStorage &&
                         vehicleStoragePressed && !_previousVehicleStorage)
@@ -246,7 +259,9 @@ namespace AdvancedInventory.RphHost
                     var backspace = keyboard.IsDown(Keys.Back);
                     _input.BackspacePressed = backspace && !_previousBackspace;
                     _previousBackspace = backspace;
+                    var wasOpen = _controller.IsOpen;
                     _controller.Update(_input, _player, _context, _transactions);
+                    if (wasOpen && !_controller.IsOpen) RestoreSuspendedContext();
                     if (_settings.AutosaveSeconds > 0 && DateTime.UtcNow >= _nextAutosaveUtc)
                     {
                         SavePlayerInventory(false);
@@ -398,6 +413,109 @@ namespace AdvancedInventory.RphHost
             }
         }
 
+        private static void TryThirdEyeInteract()
+        {
+            try
+            {
+                var player = Game.LocalPlayer.Character;
+                Vehicle nearestVehicle = null;
+                var nearestVehicleDistance = double.MaxValue;
+                foreach (var vehicle in player.GetNearbyVehicles(16))
+                {
+                    if (vehicle == null) continue;
+                    var distance = player.DistanceTo(vehicle.RearPosition);
+                    if (distance <= _settings.ThirdEyeRange && distance < nearestVehicleDistance)
+                    {
+                        nearestVehicle = vehicle;
+                        nearestVehicleDistance = distance;
+                    }
+                }
+
+                if (nearestVehicle != null)
+                {
+                    OpenVehicleStorage(nearestVehicle);
+                    return;
+                }
+
+                Ped nearestPed = null;
+                var nearestPedDistance = double.MaxValue;
+                foreach (var ped in player.GetNearbyPeds(16))
+                {
+                    if (ped == null || !ped.IsValid() || ped.Handle == player.Handle || ped.CurrentVehicle != null)
+                        continue;
+                    var distance = player.DistanceTo(ped);
+                    if (distance > _settings.ThirdEyeRange || distance >= nearestPedDistance) continue;
+
+                    var dx = ped.Position.X - player.Position.X;
+                    var dy = ped.Position.Y - player.Position.Y;
+                    var dz = ped.Position.Z - player.Position.Z;
+                    var forward = player.ForwardVector;
+                    var dot = dx * forward.X + dy * forward.Y + dz * forward.Z;
+                    if (distance > 0.001 && dot / distance < 0.35) continue;
+                    nearestPed = ped;
+                    nearestPedDistance = distance;
+                }
+
+                if (nearestPed != null) OpenPedSearch(nearestPed);
+                else Game.LogTrivial("[AdvancedInventory] Third Eye found no nearby ped or vehicle trunk.");
+            }
+            catch (Exception ex)
+            {
+                Game.LogTrivial("[AdvancedInventory] Third Eye targeting failed: " + ex.Message);
+            }
+        }
+
+        private static void OpenPedSearch(Ped ped)
+        {
+            if (ped == null || !ped.IsValid()) return;
+            SavePlayerInventory(true);
+            _suspendedContext = _context;
+            _suspendedContextSavePath = _contextSavePath;
+            _suspendedContextTitle = _controller.ContextTitle;
+            _targetPed = ped;
+
+            var search = new InventoryContainer
+            {
+                ContainerId = "ped-search-" + ped.Handle,
+                Kind = "PedSearch",
+                OwnerId = ped.Handle.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                MaxWeight = 100,
+                MaxSlots = 40
+            };
+
+            foreach (var weapon in ped.Inventory.Weapons)
+            {
+                var model = "WEAPON_" + weapon.Hash.ToString().ToUpperInvariant();
+                var definitionId = "weapon:" + model;
+                ItemDefinition definition;
+                if (!_catalog.TryGet(definitionId, out definition)) continue;
+                var stack = new ItemStack(definitionId, 1);
+                stack.Metadata["ammo"] = Math.Max(0, (int)weapon.Ammo).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                stack.Metadata["loadedAmmo"] = Math.Max(0, (int)weapon.LoadedAmmo).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                search.Items.Add(stack);
+            }
+
+            _context = search;
+            _contextSavePath = null;
+            _lastSavedContextRevision = -1;
+            _controller.ContextTitle = "SUSPECT SEARCH";
+            _controller.Open();
+            Game.LogTrivial("[AdvancedInventory] Opened standalone suspect search.");
+        }
+
+        private static void RestoreSuspendedContext()
+        {
+            if (_suspendedContext == null) return;
+            _context = _suspendedContext;
+            _contextSavePath = _suspendedContextSavePath;
+            _lastSavedContextRevision = _context.Revision;
+            _controller.ContextTitle = _suspendedContextTitle ?? "LOCAL STORAGE";
+            _suspendedContext = null;
+            _suspendedContextSavePath = null;
+            _suspendedContextTitle = null;
+            _targetPed = null;
+        }
+
         private static void OpenVehicleOrLocalStorage()
         {
             try
@@ -411,7 +529,19 @@ namespace AdvancedInventory.RphHost
                     _controller.Open();
                     return;
                 }
+                OpenVehicleStorage(vehicle);
+            }
+            catch (Exception ex)
+            {
+                Game.LogTrivial("[AdvancedInventory] Could not open storage: " + ex);
+            }
+        }
 
+        private static void OpenVehicleStorage(Vehicle vehicle)
+        {
+            try
+            {
+                if (vehicle == null) return;
                 var plate = (vehicle.LicensePlate ?? string.Empty).Trim();
                 if (plate.Length == 0)
                 {
@@ -430,7 +560,7 @@ namespace AdvancedInventory.RphHost
             }
             catch (Exception ex)
             {
-                Game.LogTrivial("[AdvancedInventory] Could not open storage: " + ex);
+                Game.LogTrivial("[AdvancedInventory] Could not open vehicle storage: " + ex);
             }
         }
 
