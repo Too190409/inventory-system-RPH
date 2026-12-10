@@ -34,7 +34,7 @@ namespace AdvancedInventory.UI
             DrawPanel(renderer, layout.Context, controller.ContextTitle ?? "STORAGE", context, controller, catalog,
                 InventorySide.Context, scale, panel, header, slot, border, accent, text, muted);
 
-            renderer.DrawText("F1-F5: ASSIGN / USE  |  U: USE  |  DRAG: TRANSFER  |  ESC: CLOSE",
+            renderer.DrawText("F1-F5: QUICK SLOTS  |  U: USE  |  B: BAG EVIDENCE  |  DRAG: TRANSFER  |  ESC: CLOSE",
                 layout.Player.Bounds.X, layout.Player.Bounds.Y - 0.055f * scale, 0.011f * scale, muted);
             if (!string.IsNullOrWhiteSpace(controller.StatusMessage))
                 renderer.DrawText(controller.StatusMessage, layout.Player.Bounds.X,
