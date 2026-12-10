@@ -45,6 +45,14 @@ namespace AdvancedInventory.RphHost
 
             if (_getPedSearchItems == null || _getVehicleSearchItems == null)
                 throw new InvalidOperationException("Policing Redefined search item getter methods were not found.");
+            if (_getPedHasBeenPatDown == null)
+                _log("[AdvancedInventory] PR ped searched-state API is missing; arrest-triggered searches will stay closed.");
+            if (_getVehicleHasBeenSearched == null)
+                _log("[AdvancedInventory] PR vehicle searched-state API is missing; vehicle auto-search will stay closed.");
+            if (_removeFirearmFromPed == null || _giveFirearmToPed == null)
+                _log("[AdvancedInventory] PR firearm transfer API is incomplete; FirearmItem entries will be read-only.");
+            if (_removeWeaponFromPed == null || _giveWeaponToPed == null)
+                _log("[AdvancedInventory] PR weapon transfer API is incomplete; WeaponItem entries will be read-only.");
         }
 
         public static PrModeAdapter Create(string gameDirectory, Action<Ped> pedSearchRequested,
@@ -58,7 +66,7 @@ namespace AdvancedInventory.RphHost
             adapter.Subscribe(types, "OnDeadPedSearched", (Action<Ped>)pedSearchRequested);
             adapter.Subscribe(types, "OnPedArrested", new Action<Ped, Ped, bool>((ped, officer, frontCuffs) =>
             {
-                if (adapter.HasPedBeenPatDown(ped)) pedSearchRequested(ped);
+                pedSearchRequested(ped);
             }));
             adapter.Subscribe(types, "OnVehicleStopped", (Action<Vehicle>)(vehicle =>
             {
@@ -81,7 +89,7 @@ namespace AdvancedInventory.RphHost
         {
             if (_getPedHasBeenPatDown == null || ped == null) return false;
             try { return Convert.ToBoolean(_getPedHasBeenPatDown.Invoke(null, new object[] { ped })); }
-            catch { return true; }
+            catch { return false; }
         }
 
         public bool HasVehicleBeenSearched(Vehicle vehicle)
