@@ -1,0 +1,1 @@
+Place item icon images in this folder. Item icon paths are resolved relative to the AdvancedInventory folder. Use PNG files and keep filenames aligned with item IDs (':' and path separators are replaced with '_').
