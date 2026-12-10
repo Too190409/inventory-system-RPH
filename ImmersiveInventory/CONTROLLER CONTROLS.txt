@@ -1,0 +1,61 @@
+﻿IMMERSIVE INVENTORY - EDITABLE CONTROLS
+
+Edit Plugins/ImmersiveInventory/ImmersiveInventory.ini.
+[Inventory]: keyboard inventory toggle and controller enable switch.
+[KeyboardControls]: trunk, armory, hospital, ground items, reload, cancellation,
+quick slots 1-5, menu buttons, paging and bag fitting.
+[ControllerControls]: the same actions, including inventory toggle and cursor tuning.
+Restart GTA / reload the plugin for control changes. The inventory keyboard toggle
+still refreshes automatically within one second. Device target shortcuts reload on use.
+
+Keyboard examples: R, F8, D1, NumPad1, Mouse4, Ctrl+R, Shift+F5, Alt+T.
+None disables an action. An invalid binding falls back only that action and logs why.
+A configured keyboard chord requires its modifier; Shift+G inspects instead of picking up.
+
+Controller buttons: A, B, X, Y, LeftShoulder/LB, RightShoulder/RB, LT, RT,
+DPadUp, DPadDown, DPadLeft, DPadRight, Back/View, Start, L3, R3.
+PlayStation aliases: Cross, Circle, Square, Triangle, L1/R1, L2/R2, Select.
+Examples: InventoryPad = Back+RB, QuickSlot1Pad = L2+DPadUp.
+Button order: put the modifier first and the action button last. None disables.
+Reserve each chord for one action within the same context. GTA/other mods may also
+use these buttons; avoid conflicting assignments. Menu and on-foot bindings can differ.
+
+DEFAULTS
+Inventory: keyboard backtick | controller Back + RB
+Trunk: T | LB + D-pad Up
+Nearby locker / hospital: L / H | LB + D-pad Right
+Ground pickup: G | LB + D-pad Down
+Ground inspect: Shift + G | unassigned (use Nearby ground items in inventory)
+Reload / jam clear: R | Circle (Xbox B)
+Cancel equipment: X | B
+Quick slots 1-4: 1-4 | LT + D-pad Up/Down/Left/Right
+Quick slot 5: 5 | unassigned
+Menu select/drag: left mouse | hold A, release to drop
+Menu actions: right mouse | X
+Menu close: Esc | B
+Menu pages: mouse wheel | D-pad Left/Right
+Bag fit: Tab/Y selects; arrows/D-pad adjusts; Shift/RB increases step;
+Enter/A saves; Esc/B discards. Use + configured carry modifier carries a bag.
+
+Phone, MDT, radio, cuffs and bodycam remain inventory item actions. Their target
+shortcuts are in [Phone], [MDT], [Radio], [Handcuffs], [Bodycam]. Auto reads the
+matching external plugin. BodycamUseKey = None keeps bodycam effects working.
+These target shortcuts do not rebind the external plugin itself.
+
+Aim, shoot/throw, movement, crawl, sprint and camera look follow GTA Settings > Controls.
+ControllerCursorSpeed and ControllerCursorDeadzone tune the inventory cursor.
+The downed state and hospital discharge remain automatic.
+
+DISPATCH PANEL
+F10 hides/shows the current call. DispatchTogglePad is unassigned by default.
+Edit DispatchToggleKey/Pad to change these. Default auto-hide is 10 seconds;
+DispatchPanelAutoHideSeconds = 0 keeps it visible until manually hidden.
+DispatchPanelScale controls the panel size. Call handling continues while hidden.
+
+DUFFEL BAG FIT MENU
+Inventory > right-click / controller X on Duffel bag > Adjust bag fit.
+Keyboard: Up/Down or Tab selects, Left/Right adjusts, Shift increases the step.
+Enter saves, Esc discards changes, R resets the six adjustments.
+Controller: D-pad Up/Down or Y selects; Left/Right adjusts; RB increases the step.
+A saves, B cancels, X resets. All BagFit bindings are editable in the main INI.
+

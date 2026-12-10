@@ -1,0 +1,39 @@
+LOCKER OFFICER CLOTHING - ARMORY AND EVIDENCE STAFF
+
+Edit Plugins/ImmersiveInventory/ImmersiveInventory.ini.
+Shared LockerOfficerComponent/Texture/Prop settings affect both officers.
+ArmoryOfficer and EvidenceOfficer sections override their own officer only.
+Inherit uses the shared setting. Save the INI: clothing reloads within roughly
+two seconds while staff are spawned. Model changes respawn that staff member.
+
+Each clothing part uses a drawable number and texture number from your installed
+EUP/clothing pack. These are zero-based and depend on the chosen male/female ped.
+
+COMPONENTS
+0 face | 1 mask | 2 hair | 3 arms/gloves | 4 pants | 5 bag/parachute
+6 shoes | 7 accessories/belt | 8 undershirt | 9 armor/vest | 10 decals | 11 top
+Component = -1 leaves the current part unchanged. To remove a piece, use a valid
+empty drawable from your pack. Texture normally starts at 0.
+
+PROPS
+0 hat/helmet | 1 glasses | 2 ears | 6 watch | 7 bracelet
+Prop = -1 removes it; -2 leaves it unchanged. PropTexture selects its texture.
+
+EXAMPLES (optional individual officer overrides; shared defaults already use your outfit)
+ArmoryOfficerComponent11 = 711
+ArmoryOfficerTexture11 = 0
+ArmoryOfficerComponent9 = 145
+ArmoryOfficerTexture9 = 0
+ArmoryOfficerProp0 = -1
+EvidenceOfficerComponent11 = 711
+EvidenceOfficerTexture11 = 0
+EvidenceOfficerProp1 = -1
+
+Set ArmoryOfficerModel or EvidenceOfficerModel to mp_m_freemode_01 or
+mp_f_freemode_01 for different MP models; Inherit uses LockerOfficerModel.
+Male and female drawable numbers differ. Recheck the component values after
+changing the model. Invalid/unavailable variations are skipped and logged;
+they are not a reason to remove the officer or reset your inventory.
+
+This changes only the locker NPC uniforms, not your player outfit.
+
