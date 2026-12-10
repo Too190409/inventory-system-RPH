@@ -1,0 +1,46 @@
+{
+  "SchemaVersion": 1,
+  "InventoryMode": "Standalone",
+  "Enabled": true,
+  "InventoryKey": "Tab",
+  "ThirdEyeKey": "LMenu",
+  "QuickSlots": {
+    "1": "D1",
+    "2": "D2",
+    "3": "D3",
+    "4": "D4",
+    "5": "D5"
+  },
+  "WeaponWheelDisabled": true,
+  "CancelKey": "X",
+  "InteractKey": "E",
+  "Ui": {
+    "Scale": 1.0,
+    "UseDarkTheme": true,
+    "MouseInteraction": true
+  },
+  "Inventory": {
+    "MaxWeight": 30.0,
+    "MaxSlots": 40,
+    "AutosaveSeconds": 30
+  },
+  "Targeting": {
+    "Enabled": true,
+    "MaxDistance": 2.5,
+    "RaycastDistance": 8.0
+  },
+  "Vehicles": {
+    "TrunkEnabled": true,
+    "GloveboxEnabled": true,
+    "DefaultTrunkCapacity": 80.0,
+    "DefaultGloveboxCapacity": 10.0,
+    "Persistent": true
+  },
+  "PolicingRedefined": {
+    "RequireLspdfr": true,
+    "RequirePolicingRedefined": true,
+    "ShowPedSearchContext": true,
+    "ShowVehicleSearchContext": true,
+    "AllowSearchItemMutation": false
+  }
+}
