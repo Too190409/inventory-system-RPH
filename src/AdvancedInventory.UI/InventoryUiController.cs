@@ -47,6 +47,7 @@ namespace AdvancedInventory.UI
         }
 
         public void Open() { IsOpen = true; StatusMessage = null; }
+        public void Notify(string message) { StatusMessage = message; }
         public void Close() { IsOpen = false; _selectedInstanceId = null; _search = string.Empty; _searchFocused = false; }
         public void Toggle() { if (IsOpen) Close(); else Open(); }
 
