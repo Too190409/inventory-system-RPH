@@ -50,15 +50,11 @@ namespace AdvancedInventory.Core.Persistence
                     try { File.Replace(tempPath, fullPath, backupPath, true); }
                     catch (PlatformNotSupportedException)
                     {
-                        CopyBackup(fullPath, backupPath);
-                        File.Delete(fullPath);
-                        File.Move(tempPath, fullPath);
+                        ReplaceWithRecoverableMove(fullPath, tempPath, backupPath);
                     }
                     catch (IOException)
                     {
-                        CopyBackup(fullPath, backupPath);
-                        File.Delete(fullPath);
-                        File.Move(tempPath, fullPath);
+                        ReplaceWithRecoverableMove(fullPath, tempPath, backupPath);
                     }
                 }
             }
@@ -70,7 +66,14 @@ namespace AdvancedInventory.Core.Persistence
             lock (_gate)
             {
                 var fullPath = Path.GetFullPath(filePath);
-                if (!File.Exists(fullPath)) return null;
+                if (!File.Exists(fullPath))
+                {
+                    var missingPrimaryBackup = fullPath + ".bak";
+                    if (!File.Exists(missingPrimaryBackup)) return null;
+                    var recovered = ReadValidated(missingPrimaryBackup);
+                    File.Copy(missingPrimaryBackup, fullPath, true);
+                    return recovered;
+                }
                 try { return ReadValidated(fullPath); }
                 catch
                 {
@@ -95,6 +98,25 @@ namespace AdvancedInventory.Core.Persistence
                 throw new InvalidDataException("Unsupported or invalid inventory save.");
             document.Container.ValidateStructure();
             return document.Container;
+        }
+
+        private static void ReplaceWithRecoverableMove(string fullPath, string tempPath, string backupPath)
+        {
+            CopyBackup(fullPath, backupPath);
+            var displacedPath = fullPath + ".old";
+            if (File.Exists(displacedPath)) File.Delete(displacedPath);
+            File.Move(fullPath, displacedPath);
+            try
+            {
+                File.Move(tempPath, fullPath);
+                if (File.Exists(displacedPath)) File.Delete(displacedPath);
+            }
+            catch
+            {
+                if (!File.Exists(fullPath) && File.Exists(displacedPath))
+                    File.Move(displacedPath, fullPath);
+                throw;
+            }
         }
 
         private static void CopyBackup(string source, string backup)
