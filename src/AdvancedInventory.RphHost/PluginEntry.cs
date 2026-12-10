@@ -507,6 +507,43 @@ namespace AdvancedInventory.RphHost
             }
         }
 
+        private static void OnPrPedSearchEvent(Ped ped)
+        {
+            if (_settings == null || !_settings.PrAutoOpenPedSearch || ped == null) return;
+            lock (PendingPrSearchGate)
+            {
+                _pendingPrPed = ped;
+                _pendingPrVehicle = null;
+            }
+        }
+
+        private static void OnPrVehicleSearchEvent(Vehicle vehicle)
+        {
+            if (_settings == null || !_settings.PrAutoOpenVehicleSearch || vehicle == null) return;
+            lock (PendingPrSearchGate)
+            {
+                _pendingPrVehicle = vehicle;
+                _pendingPrPed = null;
+            }
+        }
+
+        private static void ProcessPendingPrSearches()
+        {
+            if (_settings.Mode != InventoryMode.PolicingRedefined || _controller.IsOpen) return;
+            Ped ped = null;
+            Vehicle vehicle = null;
+            lock (PendingPrSearchGate)
+            {
+                ped = _pendingPrPed;
+                vehicle = _pendingPrVehicle;
+                _pendingPrPed = null;
+                _pendingPrVehicle = null;
+            }
+
+            if (ped != null && ped.IsValid()) OpenPrPedSearch(ped);
+            else if (vehicle != null) OpenPrVehicleSearch(vehicle);
+        }
+
         private static void TryThirdEyeInteract()
         {
             try
@@ -527,7 +564,8 @@ namespace AdvancedInventory.RphHost
 
                 if (nearestVehicle != null)
                 {
-                    OpenVehicleStorage(nearestVehicle, true);
+                    if (_settings.Mode == InventoryMode.PolicingRedefined) OpenPrVehicleSearch(nearestVehicle);
+                    else OpenVehicleStorage(nearestVehicle, true);
                     return;
                 }
 
@@ -550,7 +588,11 @@ namespace AdvancedInventory.RphHost
                     nearestPedDistance = distance;
                 }
 
-                if (nearestPed != null) OpenPedSearch(nearestPed);
+                if (nearestPed != null)
+                {
+                    if (_settings.Mode == InventoryMode.PolicingRedefined) OpenPrPedSearch(nearestPed);
+                    else OpenPedSearch(nearestPed);
+                }
                 else Game.LogTrivial("[AdvancedInventory] Third Eye found no nearby ped or vehicle trunk.");
             }
             catch (Exception ex)
