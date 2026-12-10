@@ -227,7 +227,11 @@ namespace AdvancedInventory.Core.Tests
                 MouseX = playerSlot.X + playerSlot.Width / 2,
                 MouseY = playerSlot.Y + playerSlot.Height / 2
             }, player, storage, null);
-            ui.Update(new InventoryUiInput { UsePressed = true }, player, storage, null);
+            ui.Update(new InventoryUiInput {
+                LeftClickPressed = true,
+                MouseX = playerSlot.X + playerSlot.Width / 2,
+                MouseY = playerSlot.Y + playerSlot.Height / 2
+            }, player, storage, null);
 
             Assert.Single(player.Items);
             Assert.Equal(1, player.Items[0].Quantity);
