@@ -19,7 +19,7 @@ Use `mode=PolicingRedefined` to select PR mode. PR-only options are located belo
 
 ## Current implementation status
 
-The repository currently contains the inventory core, transaction logic, JSON persistence primitives, a two-panel UI controller, and an RPH host scaffold with configurable mode, key bindings, capacity, and weapon-wheel suppression. The RPH host still uses temporary in-memory containers. Real GTA item/weapon integration, persistent runtime inventory, drag/drop, armory operations, vehicle storage, and PR adapter behavior remain under development. No playable release is claimed until CI packaging and in-game verification succeed.
+The repository currently contains the inventory core, transaction logic, JSON persistence, a two-panel UI controller, and an RPH host with configurable mode, key bindings, capacity, and weapon-wheel suppression. The Standalone player container now loads from and saves to `plugin/AdvancedInventory/Saves/player.json`, with periodic autosave and a backup-recovery path. The visible context container is still temporary. Real GTA weapon synchronization, usable item actions, drag/drop, armory operations, vehicle storage, and the PR adapter remain under development. PR mode fails safely instead of displaying fabricated search results. CI build/test/package success is not a substitute for in-game verification; no fully playable release is claimed yet.
 
 ## Packaging layout
 
