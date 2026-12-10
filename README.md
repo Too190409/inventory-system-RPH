@@ -28,11 +28,11 @@ The `[PolicingRedefined]` section is below the `PR MODE ONLY` divider. Do not se
 - Manual armory locations in `Armory.ini`; each armory has persistent stock.
 - Optional first-run player items in `StartingInventory.ini`; entries are seeded only when the player save is first created.
 - Supported GTA weapons are imported from the player's RPH weapon inventory and their ammo values are synchronized. Weapon transfers to/from storage call the GTA weapon inventory API and roll back the inventory transaction if the game operation fails.
-- Standalone Third Eye: hold `ALT` and press the configured `thirdEyeInteractKey` (default `E`) near a suspect or the rear of a vehicle. Suspect search currently exposes supported weapons; vehicle rear interaction opens the trunk. While viewing a suspect's weapon search, select a weapon and press the configured `evidenceKey` (default `B`) while carrying an `item:evidencebag` to remove it from the suspect and save a timestamped evidence record with source and location in `Saves/Evidence/records.json`.
-- Press the configured `vehicleStorageKey` (default `F7`) while seated in a vehicle to open its glovebox. Outside a vehicle, this key opens local storage.
-- Press the configured `armoryInteractKey` (default `F6`) within an armory's configured radius.
-- Basic item use: food, water/coffee, medkits/large medical packs, body armor, compatible ammo packs, and common pistol/rifle suppressors, flashlights, grips, and scopes. Default use key is `U`.
-- Five persistent quick slots: select a player item and press `F1`–`F5` while inventory is open to assign; press the assigned key while inventory is closed to use it. Current quick-slot actions are limited to supported consumables/ammo.
+- Standalone targeting: hold `RightAlt` to show a mouse-driven target list, then click a nearby suspect, vehicle trunk, or configured armory NPC. Release `RightAlt` to close targeting. Suspect search currently exposes supported weapons; vehicle targeting opens the trunk.
+- Vehicle storage is selected automatically when opening inventory: while seated in a vehicle the second panel is its glovebox; when standing near a vehicle's rear it is that vehicle's trunk; otherwise it is local storage. No F7/storage hotkey is needed.
+- Armories spawn a configurable NPC from `Armory.ini`. Set `interaction=PressE` to show `PRESS E TO OPEN <name> ARMORY`, or `interaction=ThirdEye` to add that NPC to the RightAlt target list. `npcModel` selects the GTA V ped model.
+- Items can be used by double-clicking them in the player inventory. No separate U/use key is required. Right-click a supported suspect weapon while carrying an `item:evidencebag` to bag it and save a timestamped evidence record in `Saves/Evidence/records.json`.
+- Five persistent quick slots use number keys `1`–`5`: select a player item and press its number while inventory is open to assign; press the same number while inventory is closed to use it. Current quick-slot actions are limited to supported consumables/ammo.
 - Two-panel inventory UI with item search, click-to-transfer, drag-and-drop, mouse interaction toggle, configurable dark/light theme, and bounded UI scaling.
 
 ## Not implemented yet
