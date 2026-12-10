@@ -8,7 +8,7 @@
 - Weight bars, item labels, stack quantities and selection highlighting.
 - Renderer interface isolating UI logic from the RPH graphics assembly.
 - Drawn in-game cursor primitive, independent of the Windows desktop cursor.
-- Automated tests for open/close state and item transfer through the UI controller.
+- Automated tests for open/close state, player-to-context transfer, context-to-player transfer, and search-field focus.
 
 ## RPH rendering/input research
 The RPH documentation exposes Game.FrameRender and GraphicsEventArgs.Graphics, plus Graphics.DrawRectangle and Graphics.DrawText. FrameRender is called on each game tick, not every frame, and queued drawing may flicker. RawFrameRender is per-frame, but native calls are forbidden there and may crash the game. Mouse input can be sampled with Game.GetMouseState; MouseState exposes X/Y and button states.
