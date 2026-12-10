@@ -554,15 +554,16 @@ namespace AdvancedInventory.RphHost
             {
                 if (PreviousTextKeys.Contains(key)) continue;
                 char value;
-                if (key >= Keys.A && key <= Keys.Z)
+                var keyCode = (int)key;
+                if (keyCode >= (int)Keys.A && keyCode <= (int)Keys.Z)
                 {
-                    value = (char)('a' + (key - Keys.A));
+                    value = (char)('a' + (keyCode - (int)Keys.A));
                     if (keyboard.IsShiftDown) value = char.ToUpperInvariant(value);
                     builder.Append(value);
                 }
-                else if (key >= Keys.D0 && key <= Keys.D9)
+                else if (keyCode >= (int)Keys.D0 && keyCode <= (int)Keys.D9)
                 {
-                    value = (char)('0' + (key - Keys.D0));
+                    value = (char)('0' + (keyCode - (int)Keys.D0));
                     builder.Append(value);
                 }
                 else if (key == Keys.Space) builder.Append(' ');
