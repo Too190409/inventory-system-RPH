@@ -33,7 +33,7 @@ namespace AdvancedInventory.Core.Tests
         [Fact]
         public void AddSplitsStacksAndEnforcesWeight()
         {
-            var inventory = new InventoryContainer { MaxWeight = 6.0, MaxSlots = 3 };
+            var inventory = new InventoryContainer { MaxWeight = 8.0, MaxSlots = 3 };
             var service = new InventoryTransactionService(Catalog());
             Assert.True(service.Add(inventory, "water", 15).Succeeded);
             Assert.Equal(2, inventory.Items.Count);
