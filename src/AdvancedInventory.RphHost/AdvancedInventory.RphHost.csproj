@@ -10,10 +10,13 @@
   <ItemGroup>
     <ProjectReference Include="../AdvancedInventory.Core/AdvancedInventory.Core.csproj" />
     <ProjectReference Include="../AdvancedInventory.UI/AdvancedInventory.UI.csproj" />
-    <PackageReference Include="RagePluginHook" Version="1.124.0" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
+    <Reference Include="RagePluginHook">
+      <HintPath>../../SDK/RagePluginHookSDK.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="System.Drawing" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="RAGENativeUI">
