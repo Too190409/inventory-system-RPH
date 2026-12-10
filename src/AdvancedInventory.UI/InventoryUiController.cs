@@ -37,6 +37,7 @@ namespace AdvancedInventory.UI
         public string SearchText { get { return _search; } }
         public string StatusMessage { get; private set; }
         public Func<InventoryTransferEventArgs, bool> TransferCommitted { get; set; }
+        public Func<ItemStack, bool> ItemUseRequested { get; set; }
 
         public InventoryUiController(int visibleSlots = 20, int columns = 5)
         {
@@ -56,6 +57,21 @@ namespace AdvancedInventory.UI
             if (input.TogglePressed) { Toggle(); return; }
             if (!IsOpen) return;
             if (input.ClosePressed) { Close(); return; }
+
+            if (input.UsePressed && _selectedInstanceId != null && _selectedSide == InventorySide.Player)
+            {
+                var selectedItem = player.Items.FirstOrDefault(x => x.InstanceId == _selectedInstanceId);
+                if (selectedItem != null && ItemUseRequested != null && ItemUseRequested(selectedItem.Clone()))
+                {
+                    selectedItem.Quantity--;
+                    if (selectedItem.Quantity <= 0) player.Items.Remove(selectedItem);
+                    player.Revision++;
+                    StatusMessage = "Item used: " + selectedItem.DefinitionId;
+                    _selectedInstanceId = null;
+                    return;
+                }
+                StatusMessage = "This item cannot be used here.";
+            }
 
             if (_searchFocused && input.BackspacePressed && _search.Length > 0)
                 _search = _search.Substring(0, _search.Length - 1);
