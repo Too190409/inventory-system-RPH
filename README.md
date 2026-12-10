@@ -31,13 +31,13 @@ The `[PolicingRedefined]` section is below the `PR MODE ONLY` divider. Do not se
 - Standalone Third Eye: hold `ALT` and press the configured `thirdEyeInteractKey` (default `E`) near a suspect or the rear of a vehicle. Suspect search currently exposes supported weapons; vehicle rear interaction opens the trunk.
 - Press the configured `vehicleStorageKey` (default `F7`) while seated in a vehicle to open its glovebox. Outside a vehicle, this key opens local storage.
 - Press the configured `armoryInteractKey` (default `F6`) within an armory's configured radius.
-- Basic item use: food, water/coffee, medkits/large medical packs, body armor, and compatible ammo packs. Default use key is `U`.
+- Basic item use: food, water/coffee, medkits/large medical packs, body armor, compatible ammo packs, and common pistol/rifle suppressors, flashlights, grips, and scopes. Default use key is `U`.
 - Five persistent quick slots: select a player item and press `F1`–`F5` while inventory is open to assign; press the assigned key while inventory is closed to use it. Current quick-slot actions are limited to supported consumables/ammo.
 - Two-panel inventory UI with item search, click-to-transfer, drag-and-drop, and mouse interaction settings.
 
 ## Not implemented yet
 
-Ground-item drops/pickups, separate door/seat compartments, weapon attachment management, magazine swapping, general-purpose item animations/actions, evidence collection/processing, and the full PR adapter are still pending. The current suspect search is weapon-only, and vehicle storage currently covers trunk and glovebox only.
+Ground-item drops/pickups, separate door/seat compartments, advanced weapon-component management, magazine swapping, general-purpose item animations/actions, evidence collection/processing, and the full PR adapter are still pending. The current suspect search is weapon-only, and vehicle storage currently covers trunk and glovebox only.
 
 The code has passed CI build/test/package checks on intermediate commits, but the latest changes must pass CI and the plugin still requires in-game verification. No fully playable release is claimed until those checks and in-game tests are complete.
 
