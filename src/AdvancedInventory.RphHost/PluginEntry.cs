@@ -553,7 +553,12 @@ namespace AdvancedInventory.RphHost
                 OpenPrPedSearch(ped);
                 return;
             }
-            if (vehicle == null || !vehicle.IsValid()) return;
+            if (vehicle == null) return;
+            if (!vehicle.IsValid())
+            {
+                lock (PendingPrSearchGate) _pendingPrVehicle = null;
+                return;
+            }
             if (DateTime.UtcNow < _nextPrVehicleSearchPollUtc) return;
             _nextPrVehicleSearchPollUtc = DateTime.UtcNow.AddMilliseconds(250);
             if (_prAdapter.HasVehicleBeenSearched(vehicle))
