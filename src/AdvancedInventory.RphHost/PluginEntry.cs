@@ -40,6 +40,7 @@ namespace AdvancedInventory.RphHost
         private static long _lastSavedContextRevision = -1;
         private static bool _newPlayerSave;
         private static bool _initialWeaponImportComplete;
+        private static DateTime _nextWeaponSyncUtc;
         private static long _lastSavedRevision = -1;
         private static DateTime _nextAutosaveUtc;
 
@@ -163,6 +164,11 @@ namespace AdvancedInventory.RphHost
                         ImportCurrentPlayerWeapons();
                         if (_initialWeaponImportComplete) SavePlayerInventory(true);
                     }
+                    if (DateTime.UtcNow >= _nextWeaponSyncUtc)
+                    {
+                        SyncPlayerWeapons();
+                        _nextWeaponSyncUtc = DateTime.UtcNow.AddSeconds(2);
+                    }
                     var keyboard = Game.GetKeyboardState();
                     var mouse = Game.GetMouseState();
                     var resolution = Game.Resolution;
@@ -236,6 +242,52 @@ namespace AdvancedInventory.RphHost
             {
                 Game.LogTrivial("[AdvancedInventory] Initial weapon import will be retried: " + ex.Message);
                 _initialWeaponImportComplete = false;
+            }
+        }
+
+        private static void SyncPlayerWeapons()
+        {
+            try
+            {
+                var weapons = Game.LocalPlayer.Character.Inventory.Weapons;
+                var changed = false;
+                foreach (var weapon in weapons)
+                {
+                    var model = "WEAPON_" + weapon.Hash.ToString().ToUpperInvariant();
+                    var definitionId = "weapon:" + model;
+                    ItemDefinition definition;
+                    if (!_catalog.TryGet(definitionId, out definition)) continue;
+
+                    var stack = _player.Items.FirstOrDefault(x =>
+                        string.Equals(x.DefinitionId, definitionId, StringComparison.OrdinalIgnoreCase));
+                    if (stack == null)
+                    {
+                        var addResult = _transactions.Add(_player, definitionId, 1);
+                        if (!addResult.Succeeded) continue;
+                        stack = _player.Items.Last(x =>
+                            string.Equals(x.DefinitionId, definitionId, StringComparison.OrdinalIgnoreCase));
+                        changed = true;
+                    }
+
+                    var ammo = Math.Max(0, weapon.Ammo).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    var loadedAmmo = Math.Max(0, weapon.LoadedAmmo).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    string current;
+                    if (!stack.Metadata.TryGetValue("ammo", out current) || current != ammo)
+                    {
+                        stack.Metadata["ammo"] = ammo;
+                        changed = true;
+                    }
+                    if (!stack.Metadata.TryGetValue("loadedAmmo", out current) || current != loadedAmmo)
+                    {
+                        stack.Metadata["loadedAmmo"] = loadedAmmo;
+                        changed = true;
+                    }
+                }
+                if (changed) _player.Revision++;
+            }
+            catch (Exception ex)
+            {
+                Game.LogTrivial("[AdvancedInventory] Weapon synchronization failed: " + ex.Message);
             }
         }
 
